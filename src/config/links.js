@@ -25,7 +25,7 @@ const LINKS = {
         download: `${gh('drishti')}/releases/latest`,
     },
     bhima: {
-        repo: gh('bhima'),
+        repo: gh('Bhima-Bot'),
         // Set REACT_APP_DISCORD_INVITE to the OAuth2 URL from the Discord
         // developer portal. Unset means no invite button renders.
         invite: process.env.REACT_APP_DISCORD_INVITE || null,

@@ -14,7 +14,7 @@ export const identity = {
     location: 'Cardiff, UK',
     status: 'Open to work',
     blurb:
-        "I’ve spent two years writing software with Angular, Spring Boot and PostgreSQL. Outside work, I look after the server that runs my own projects.",
+        "I joined General Motors as an intern and came back as a software developer. I worked on Angular screens and the Spring Boot services behind them, with PostgreSQL for storage. I also wrote tools in Python and Java, led the work on our automated test environments and tracked down bugs in production.",
     study:
         "I finished my MSc thesis in Data Intensive Astrophysics at Cardiff. I simulated pairs of black holes merging, so I knew how heavy each one was. Then I gave a model just the gravitational waves from each merger to see how well it could estimate those masses.",
     colophon: 'Everything below is built and hosted by me.',
@@ -24,12 +24,12 @@ export const services = [
     {
         title: 'Bhima',
         tag: 'Discord bot',
-        desc: "Music, moderation and a blackjack table for Discord.",
+        desc: "A Discord bot for moderating chats, queuing music in voice channels and running polls and games.",
         href: '/bot',
         img: discordLogo,
         mono: 'भ',
         hue: '#7d8cff',
-        stack: ['Node.js', 'Discord.js', 'SQL'],
+        stack: ['Python', 'discord.py', 'FFmpeg'],
         year: '2023',
     },
     {

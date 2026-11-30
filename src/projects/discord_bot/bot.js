@@ -4,28 +4,28 @@ import ProjectDetail from '../ProjectDetail';
 const features = [
     {
         title: "Moderation",
-        summary: "Moderators can mute, kick or ban a member from a channel.",
-        detail: "They can also clear recent messages, recover deleted text, look up an edit and check who’s been active.",
+        summary: "Moderators can warn, mute, kick or ban members.",
+        detail: "Bhima keeps a record of warnings. Moderators can also look up the last deleted message or check what someone edited.",
     },
     {
         title: "Music",
-        summary: "Give Bhima a song title or a link and it joins the music queue.",
-        detail: "Players can see what’s coming up, pause, resume, skip a track or change the volume.",
+        summary: "Ask for a song by name or paste a YouTube link. Bhima plays it in your voice channel.",
+        detail: "Anyone listening can check the queue, skip a track or pause the music.",
+    },
+    {
+        title: "Polls and reminders",
+        summary: "Start a vote in chat or ask Bhima to send you a reminder by DM.",
+        detail: "There’s also a translation command for messages in another language.",
     },
     {
         title: "Blackjack",
-        summary: "The dealer runs the table inside Discord. Players bet with virtual chips.",
-        detail: "Several people can join a game. Bhima keeps the scores and shows the standings after a hand.",
+        summary: "Several people can play a hand together in the channel.",
+        detail: "Bhima deals the cards and keeps track of bets in virtual chips.",
     },
     {
-        title: "Texas Hold'em poker",
-        summary: "Players share a table and bet with virtual chips.",
-        detail: "The bot keeps hand histories, rankings and player statistics. It also supports Omaha and Seven-Card Stud.",
-    },
-    {
-        title: "Other commands",
-        summary: "Bhima can run a poll, translate a message or remind a role about something later.",
-        detail: "There’s also a link shortener and an XP counter for server activity.",
+        title: "Texas Hold'em",
+        summary: "Players share a poker table in the channel.",
+        detail: "Bhima sends each player their cards in a private message and runs the betting rounds in chat.",
     },
 ];
 
@@ -33,7 +33,7 @@ export default function Project() {
     return <ProjectDetail
         path="/bot"
         sectionTitle="Inside Bhima"
-        description="Bhima runs in Discord. It can deal a hand of blackjack, queue the next song or help a moderator find an edited message. I run it on Agni."
+        description="I built Bhima so moderators could manage a Discord server from chat. Members can use the same bot to queue songs in a voice channel, run a poll, set a reminder or start a game."
         features={features}
     />;
 }

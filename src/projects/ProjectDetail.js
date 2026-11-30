@@ -51,7 +51,6 @@ export default function ProjectDetail({ path, description, features, sectionTitl
                 <div className="case-materials shell"><span>Built with</span><ul>{project.stack.map(item => <li key={item}>{item}</li>)}</ul></div>
             </header>
             <div className="shell case-content">
-                {path === '/bot' && <BlackjackSample />}
                 <section className="case-features" id="features" aria-labelledby="features-title">
                     <aside className="chapter-guide"><h2 id="features-title">{sectionTitle}</h2>
                         <button className="case-expand-all" onClick={() => setExpanded(allExpanded ? [] : features.map((_,i) => i))}>{allExpanded ? 'Collapse all details' : 'Expand all details'}</button>
@@ -68,6 +67,7 @@ export default function ProjectDetail({ path, description, features, sectionTitl
                         </article>;
                     })}</div>
                 </section>
+                {path === '/bot' && <BlackjackSample />}
                 <nav className="case-pager" aria-label="Project navigation">
                     {[previous,next].map((related,i) => <ProjectLink project={related} key={related.href}>
                         <img src={photographs[related.href].small} alt="" /><div><small>{i ? 'Next project' : 'Previous project'}</small><strong>{related.title}</strong></div>
