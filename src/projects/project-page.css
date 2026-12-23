@@ -1,18 +1,14 @@
-.case-opening { padding:clamp(100px,8vw,132px) 0 0; background:linear-gradient(155deg,#0b0c0edd,#080a0edd 70%,#111315cf); }
-.case-mast,.case-materials { display:flex; align-items:center; gap:24px; color:#c1bbb1; font-size:.85rem; }
+.case-opening { padding:clamp(100px,8vw,132px) 0 0; background:radial-gradient(ellipse at 80% 50%,#33251833,transparent 55%); }
+.case-mast,.case-materials { display:flex; align-items:center; gap:24px; color:#c1bbb1; font-size:.95rem; }
 .case-mast { justify-content:space-between; border-bottom:1px solid #d6bf993a; padding-bottom:13px; }
 .case-mast i { color:var(--gold); padding:0 7px; }.case-mast a,.case-actions a { text-decoration:none; }
-.case-spread { display:grid; grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr); align-items:center; column-gap:3.3%; padding-block:clamp(38px,5vw,80px); }
+.case-spread { display:grid; grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr); align-items:center; column-gap:3.3%; padding-block:clamp(16px,2.5vw,44px); }
 .case-lead { z-index:1; }
 .case-kind { color:#e0bc87; font-size:.96rem; margin:0 0 16px; }
 .case-lead h1 { margin:0; font:400 clamp(3.4rem,6.3vw,7.5rem)/.97 var(--font-editorial); letter-spacing:-.072em; }
 .case-description { font-size:clamp(1rem,1.23vw,1.24rem); line-height:1.6; max-width:46ch; color:#d2d0ca; text-wrap:pretty; margin:23px 0; }
 .case-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px; }
 .case-actions .button { border-radius:25px; }
-.case-portrait { margin:0; min-width:0; position:relative; }
-.case-portrait img { display:block; width:100%; height:clamp(280px,31vw,500px); object-fit:cover; border-radius:45% 45% 2px 2px / 14% 14% 2px 2px; }
-.case-portrait figcaption { padding-top:9px; text-align:right; color:#aca69c; font-size:.74rem; line-height:1.45; }
-.case-portrait figcaption a { color:inherit; text-decoration:none; }.case-portrait figcaption a:hover { text-decoration:underline; }
 .case-materials { padding:15px 0 19px; border-top:1px solid #d6bf993a; }.case-materials > span { color:var(--gold); }
 .case-materials ul { display:flex; flex-wrap:wrap; list-style:none; gap:7px 22px; padding:0; margin:0; }
 .case-features { display:grid; grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr); gap:7%; align-items:start; padding:clamp(52px,8vw,122px) 0; }
@@ -22,14 +18,34 @@
 .detail-feature { border-top:1px solid var(--border); padding:18px 0 22px; }.detail-feature:last-child { border-bottom:1px solid var(--border); }
 .detail-feature h3 { margin:0; }.detail-feature h3 button { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; text-align:left; border:0; padding:0; background:none; color:var(--text); font:400 clamp(1.55rem,2.4vw,2.35rem)/1.1 var(--font-editorial); letter-spacing:-.035em; }
 .detail-feature h3 button span { font:400 1.2rem var(--font-body); color:var(--gold); }
-.detail-feature p { margin:10px 0 0; line-height:1.65; font-size:1rem; color:#c0c4cd; max-width:58ch; }.detail-feature div p { color:#abb1bb; }.detail-feature div a { display:inline-block; margin-top:10px; color:var(--gold); }
+.detail-feature p { margin:10px 0 0; line-height:1.65; font-size:1.1rem; color:#c0c4cd; max-width:58ch; }.detail-feature div p { color:#abb1bb; }.detail-feature div a { display:inline-block; margin-top:10px; color:var(--gold); }
 .case-pager { display:grid; grid-template-columns:1fr 1fr; gap:16px 32px; border-top:1px solid var(--border); padding:28px 0 44px; }
-.case-pager a { text-decoration:none; display:flex; align-items:center; gap:16px; }.case-pager img { width:clamp(52px,7vw,92px); aspect-ratio:1.55; object-fit:cover; }.case-pager strong { display:block; font:400 clamp(1.5rem,2.4vw,2.55rem) var(--font-editorial); }.case-pager small { color:var(--muted); }.case-pager span { margin-left:auto; color:var(--gold); }.case-pager a:last-child { grid-column:1/-1; justify-self:center; font-size:.83rem; text-decoration:underline; text-underline-offset:4px; padding:10px; }
+.case-pager a { text-decoration:none; display:flex; align-items:center; gap:16px; }.case-pager strong { display:block; font:400 clamp(1.5rem,2.4vw,2.55rem) var(--font-editorial); }.case-pager small { color:var(--muted); }.case-pager span { margin-left:auto; color:var(--gold); }.case-pager a:last-child { grid-column:1/-1; justify-self:center; font-size:.83rem; text-decoration:underline; text-underline-offset:4px; padding:10px; }
 .case-pager a:hover,.case-mast a:hover { color:var(--gold); }
 @media(max-width:740px) {
  .case-spread { grid-template-columns:1fr; gap:22px; padding-block:28px; }.case-description { margin:13px 0 17px; }
- .case-portrait img { height:clamp(175px,52vw,340px); }.case-portrait figcaption { font-size:.71rem; }
+
  .case-features { grid-template-columns:1fr; gap:18px; }.chapter-guide { position:static; }.chapter-guide h2 { max-width:none; }.case-expand-all { margin:4px 0 0; }
  .case-materials { align-items:baseline; gap:14px; }.case-materials > span { white-space:nowrap; }.case-materials ul { gap:4px 12px; }
- .case-pager { gap:12px; }.case-pager a { flex-wrap:wrap; gap:7px; }.case-pager img { width:100%; height:78px; }.case-pager small { font-size:.72rem; }
+ .case-pager { gap:12px; }.case-pager a { flex-wrap:wrap; gap:7px; min-width:0; }.case-pager strong { font-size:clamp(1.15rem,5vw,1.6rem); }.case-pager small { font-size:.72rem; }
+}
+
+
+.case-page .case-opening, .case-page .case-content { position:relative; }
+.case-page .case-mast { position:relative; z-index:2; }
+.case-page .case-spread { min-height:min(66svh,800px); }
+.case-page .case-pager a:nth-child(2) { text-align:right; justify-content:flex-end; }
+.case-page .case-pager a:nth-child(2) span { margin-left:0; }
+.case-page .case-pager a:first-child span { order:-1; margin-left:0; }
+@media (max-width:740px) {
+    .case-page .case-spread { padding-bottom:0; gap:0; }
+    .case-page .case-mast { font-size:.82rem; gap:6px; }
+    .case-page .case-actions .button { font-size:.93rem; }
+}
+@media (prefers-reduced-motion:no-preference) {
+    .solar-portrait { animation:planet-approach 1.05s cubic-bezier(.16,.74,.21,1) both; }
+    @keyframes planet-approach {
+        from { opacity:.25; transform:translate3d(6%,3%,0) scale(.7); }
+        to { opacity:1; transform:none; }
+    }
 }

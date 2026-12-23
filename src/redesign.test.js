@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Home from './home/home';
+import Vaultrobe from './projects/Vaultrobe';
 import Bot from './projects/discord_bot/bot';
 import Homelab from './projects/homelab/homelab';
 import Drishyam from './projects/drishyam/drishyam';
@@ -28,20 +29,28 @@ test('homepage retains every project destination and navigable section', () => {
         expect(screen.getByRole('button', {name:'Preview ' + project.title})).toBeVisible();
     }
     fireEvent.click(screen.getByRole('button', {name:'Preview Drishyam'}));
-    expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Drishyam');
+    expect(screen.getByRole('heading', {level:3,name:'Drishyam'})).toBeVisible();
+    expect(screen.getByRole('heading', {level:1})).toHaveTextContent('RahulMahajan.');
     expect(screen.getByRole('link', {name:/Open project/})).toHaveAttribute('href','/drishyam');
-    fireEvent.keyDown(screen.getByRole('heading', {level:1}), {key:'ArrowRight'});
-    expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Lekhak');
-    fireEvent.click(screen.getByRole('button', {name:'Project index'}));
+    fireEvent.keyDown(screen.getByRole('button', {name:'Preview Drishyam'}), {key:'ArrowRight'});
+    expect(screen.getByRole('heading',{level:3,name:'Lekhak'})).toBeVisible();
+    fireEvent.click(screen.getByRole('button', {name:'List view'}));
     for (const project of allProjects) {
         const link = screen.getByRole('link', {name:new RegExp(project.title)});
         expect(link).toHaveAttribute('href', project.href);
         if (project.external) expect(link).toHaveAttribute('rel', 'noreferrer');
     }
-    for (const id of ['work','apps','experiments','about','elsewhere','skills']) expect(document.getElementById(id)).toBeInTheDocument();
+    for (const id of ['work','about','research','elsewhere','skills']) expect(document.getElementById(id)).toBeInTheDocument();
 });
 
-test.each([[Bot,'Bhima','/bot'],[Homelab,'Agni','/homelab'],[Drishyam,'Drishyam','/drishyam'],[Lekhak,'Lekhak','/lekhak'],[Kubera,'Kubera','/kubera'],[Yudhishtra,'Yudhishtra','/yudhishtra'],[Drishti,'Drishti','/drishti']])('%s renders the shared project layout with preserved features', (Page,title,path) => {
+test('a saved planet link selects its project without replacing the introduction', () => {
+    show(<Home />, '/#preview-vaultrobe');
+    expect(screen.getByRole('link',{name:'Open project'})).toHaveAttribute('href','/vaultrobe');
+    fireEvent.click(screen.getByRole('button',{name:'Ringdown'}));
+    expect(screen.getByText(/The new black hole settles down/)).toBeVisible();
+});
+
+test.each([[Vaultrobe,'Vaultrobe','/vaultrobe'],[Bot,'Bhima','/bot'],[Homelab,'Agni','/homelab'],[Drishyam,'Drishyam','/drishyam'],[Lekhak,'Lekhak','/lekhak'],[Kubera,'Kubera','/kubera'],[Yudhishtra,'Yudhishtra','/yudhishtra'],[Drishti,'Drishti','/drishti']])('%s renders the shared project layout with preserved features', (Page,title,path) => {
     show(<Page />, path);
     expect(screen.getByRole('heading',{level:1,name:title})).toBeInTheDocument();
     expect(document.querySelectorAll('.detail-feature').length).toBeGreaterThanOrEqual(3);

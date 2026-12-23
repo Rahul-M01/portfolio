@@ -1,5 +1,6 @@
 import './App.css';
 import './common/motion.css';
+import Vaultrobe from './projects/Vaultrobe';
 import Bot from './projects/discord_bot/bot';
 import Homelab from './projects/homelab/homelab';
 import Home from './home/home';
@@ -18,6 +19,7 @@ const router = createBrowserRouter([{
     element: <LayoutWithTracker />,
     children: [
         { index: true, element: <Home /> },
+        { path: 'vaultrobe', element: <Vaultrobe /> },
         { path: 'bot', element: <Bot /> },
         { path: 'homelab', element: <Homelab /> },
         { path: 'drishyam', element: <Drishyam /> },

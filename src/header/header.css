@@ -36,3 +36,10 @@
 .site-header { background:linear-gradient(#080a0ed9,transparent); }
 .site-header.is-scrolled,.site-header.menu-open { background:#0b0c10ee; }
 @media(max-width:650px) { .header-inner { height:62px; width:calc(100% - 36px); }.site-nav { top:62px; } }
+
+
+.site-nav a { font-size:.97rem; }
+.header-inner { height:78px; }
+.brand-name { font-size:1.45rem; }
+@media(max-width:800px) { .site-nav { gap:18px; }.site-nav .nav-external { padding-left:17px; } }
+@media(max-width:650px) { .header-inner { height:64px; }.site-nav { top:64px; gap:0; }.site-nav .nav-external { padding-left:0; } }

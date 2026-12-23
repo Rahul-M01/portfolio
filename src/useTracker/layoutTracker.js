@@ -7,7 +7,7 @@ import LaunchIntro from '../common/LaunchIntro';
 import { jumpTo, smoothTo } from '../common/smoothScroll';
 
 export default function LayoutWithTracker() {
-    const { pathname, hash, key } = useLocation();
+    const { pathname, hash, key, state } = useLocation();
     const navigation = useNavigationType();
     const previousPath = useRef(pathname);
     const initialKey = useRef(key);
@@ -29,18 +29,20 @@ export default function LayoutWithTracker() {
         const title = project || ({ '/login': 'Sign in to Drishyam', '/drishyam_home': 'Video library' })[pathname];
         document.title = title ? title + ' · Rahul Mahajan' : 'Rahul Mahajan · Software developer';
 
-        const target = hash && document.getElementById(hash.slice(1));
+        const mapLink = /^#(preview-.+|apps|mobile|experiments|services|selected-work)$/.test(hash);
+        const target = hash && document.getElementById(mapLink ? 'work' : hash.slice(1));
+        const choosing = !changedPage && navigation === 'REPLACE' && state?.choosingPlanet;
         const saved = navigation === 'POP' ? positions.current.get(key) : undefined;
         if (saved !== undefined) {
             jumpTo(saved);
-        } else if (target) {
+        } else if (target && !choosing) {
             const header = document.querySelector('.site-header');
             smoothTo(target, { offset: -(header.offsetHeight + 18), immediate: changedPage || navigation === 'POP' });
-        } else if (changedPage || navigation !== 'POP') {
+        } else if (!choosing && (changedPage || navigation !== 'POP')) {
             jumpTo(0);
         }
 
-        if (changedPage || target) {
+        if (changedPage || (target && !choosing)) {
             const focusTarget = target || main;
             focusTarget.tabIndex = -1;
             focusTarget.focus({ preventScroll: true });
@@ -55,7 +57,7 @@ export default function LayoutWithTracker() {
         remember();
         window.addEventListener('scroll', remember, { passive: true });
         return () => window.removeEventListener('scroll', remember);
-    }, [key, pathname, hash, navigation]);
+    }, [key, pathname, hash, navigation, state]);
 
     return <>
         <Chrome emergingStars={pathname === '/'} />

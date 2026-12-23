@@ -16,7 +16,7 @@ export const identity = {
     blurb:
         "As a full-stack developer, I worked on Angular screens, Spring Boot services and the PostgreSQL database behind them. I also wrote tools in Python and Java, led the work on our automated test environments and tracked down bugs in production.",
     study:
-        "I finished my MSc thesis in Data Intensive Astrophysics at Cardiff. I simulated pairs of black holes merging, so I knew how heavy each one was. Then I gave a model just the gravitational waves from each merger to see how well it could estimate those masses.",
+        "If all I have is the gravitational wave from a merger, how accurately can I estimate what each black hole weighed? With a simulation I know both masses from the start, so I can check how close the model gets.",
     colophon: 'Everything below is built and hosted by me.',
 };
 
@@ -45,7 +45,7 @@ export const services = [
     },
     {
         title: 'Drishyam',
-        tag: 'Video platform',
+        tag: 'Video library',
         desc: "A video library I host at home and watch in my browser.",
         href: '/drishyam',
         img: videoLogo,
@@ -103,7 +103,7 @@ export const desktopApps = [
 export const experiments = [
     {
         title: 'Simulation',
-        tag: 'Browser demo',
+        tag: 'Booster flight',
         desc:
             "A reusable booster flight simulation that runs in the browser.",
         href: 'https://rahul-m01.github.io/simulation/',
@@ -147,7 +147,7 @@ export const skillGroups = [
     },
     {
         label: 'Frameworks',
-        items: ['Spring Boot', 'Angular', 'React', 'Django', 'Electron'],
+        items: ['Spring Boot', 'Angular', 'React', 'React Native', 'Expo', 'Django', 'Electron'],
     },
     {
         label: 'Data',
@@ -163,6 +163,18 @@ export const skillGroups = [
 ];
 
 export const groups = [
+    {
+        id: 'mobile',
+        title: 'Mobile apps',
+        projects: [{
+            title: 'Vaultrobe',
+            tag: 'Outfit planner',
+            desc: "An iPhone app for putting outfits together from clothes you own and keeping track of what you actually wear.",
+            href: '/vaultrobe',
+            stack: ['React Native', 'Expo', 'TypeScript'],
+            year: '2026',
+        }],
+    },
     {
         id: 'work',
         numeral: 'I',
@@ -186,7 +198,6 @@ export const groups = [
     },
 ];
 
-/* Flat, numbered list used by the gallery and deck variants. */
 export const allProjects = groups.flatMap((g) =>
     g.projects.map((p) => ({ ...p, group: g.title, groupId: g.id }))
 );

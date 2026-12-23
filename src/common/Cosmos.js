@@ -252,15 +252,14 @@ const Cosmos = ({ emerging = false }) => {
             ctx.clearRect(0, 0, W, H);
             const sy = window.scrollY;
 
-            const oyD = ((sy * 0.018) % H + H) % H;
+            const oyD = Math.min(H*.22, sy*.018);
             const oyM = ((sy * 0.045) % H + H) % H;
             const oxD = reduce ? 0 : -mx * 6;
             const oxM = reduce ? 0 : -mx * 14;
 
-            ctx.drawImage(deepTex, oxD, -oyD, W, H);
-            ctx.drawImage(deepTex, oxD, -oyD + H, W, H);
-            ctx.drawImage(midTex, oxM, -oyM, W, H);
-            ctx.drawImage(midTex, oxM, -oyM + H, W, H);
+            ctx.drawImage(deepTex, oxD-6, -oyD, W+12, H*1.23);
+            ctx.drawImage(midTex, oxM-10, -oyM, W+20, H);
+            ctx.drawImage(midTex, oxM-10, -oyM + H, W+20, H);
 
             for (let i = 0; i < sparkles.length; i++) {
                 const s = sparkles[i];

@@ -6,7 +6,9 @@ import { smoothTo } from '../common/smoothScroll';
 const navigation = [
     { label: 'Work', id: 'work' },
     { label: 'About', id: 'about' },
+    { label: 'Research', id: 'research' },
     { label: 'Stack', id: 'skills' },
+    { label: 'Contact', id: 'contact' },
 ];
 
 export default function Header() {
@@ -22,7 +24,8 @@ export default function Header() {
         const update = () => {
             setScrolled(window.scrollY > 24);
             const current = sections.filter(section => section.getBoundingClientRect().top <= header.current.offsetHeight + 32).pop();
-            setActive(current?.id || null);
+            const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+            setActive(atEnd && sections.length ? 'contact' : current?.id || null);
         };
         update();
         window.addEventListener('scroll', update, { passive: true });

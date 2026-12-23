@@ -12,11 +12,6 @@
     .case-lead h1 { animation-delay:35ms; }
     .case-description { animation-delay:65ms; }
     .case-actions, .case-materials { animation-delay:90ms; }
-    .case-portrait img { animation:portrait-develop .62s var(--motion-ease); }
-    @keyframes portrait-develop {
-        from { opacity:.45; clip-path:inset(5% 0 5% 0 round 9%); }
-        to { opacity:1; clip-path:inset(0 round 0); }
-    }
     .detail-feature > div:not([hidden]), .profile-notes details[open] p {
         animation:motion-arrive .25s var(--motion-ease);
     }
