@@ -60,7 +60,7 @@ function ProjectMap() {
                 <strong>{item.title}</strong><span>{item.tag}</span><small>{item.year}</small>
                 <i aria-hidden="true">{item.external ? '↗' : '→'}</i>
             </Destination>)}</div> : <>
-            <SolarScene selected={selected} paused={paused || pointing}>
+            <SolarScene selected={selected} paused={paused} hovering={pointing}>
                 {allProjects.map((item,i) => <button className="world" key={item.href}
                     ref={node => { controls.current[i] = node; }}
                     data-world={item.title} aria-pressed={item === selected} aria-label={'Preview ' + item.title} aria-describedby={'world-label-' + i}

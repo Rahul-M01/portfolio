@@ -35,7 +35,8 @@ vec2 project(vec3 n) {
 float ringDust(float r) {
     float band = smoothstep(1.21, 1.53, r) * (1. - smoothstep(2.18, 2.26, r));
     band *= 1. - .8 * smoothstep(1.87,1.91,r) * (1.-smoothstep(1.96,1.98,r));
-    return band * (.77 + .09*sin(84.*r) + .07*sin(223.*r) + .06*sin(r*401.));
+    float fine = smoothstep(40.,130.,pixels);
+    return band * (.79 + .09*sin(62.*r) + fine*(.07*sin(203.*r) + .06*sin(r*391.)));
 }
 void main() {
     vec2 p = rotate(point, -tilt);
@@ -52,16 +53,30 @@ void main() {
     float alpha = 1.-smoothstep(1.-edge,1.+edge,r);
 
     if (kind == 0) {
-        float granule = texture2D(surface, uv * 2. + vec2(time * .003,0.)).g;
-        float heat = color.g * .87 + granule * .33;
-        color = vec3(1.15, .29 + heat * .78, .025 + heat*heat*.46) * (.87 + z*.22);
+        // Differential rotation shears the granulation at different latitudes.
+        vec2 flow = vec2(.004*time*(1.-n.y*n.y),0.);
+        vec2 drift = texture2D(surface,uv*1.9+flow).rg - vec2(.7,.4);
+        float granule = texture2D(surface,uv*2.2 + flow + drift*.036).g;
+        float heat = color.g*.74 + granule*.43;
+        float limb = 1.-smoothstep(.72,1.,r);
+        vec3 gold = vec3(1.13,.27+.83*heat,.04+heat*heat*.63);
+        color = gold * (.84+limb*.19) + vec3(.3,.22,.07)*exp(-abs(r-.987)*120.);
+        if (r < 1.-edge) {
+            gl_FragColor = vec4(color,1.);
+            return;
+        }
         float angle = atan(p.y,p.x);
-        float jets = sin(13.*angle+time)*.25 + .15*sin(35.*angle-time*.8)
-                   + .09*sin(79.*angle+time*1.3) + .05*sin(165.*angle);
         float d = max(0., r-1.);
-        float flare = exp(-d*(15.+jets*14.));
-        vec3 fire = vec3(1.,.39,.045)*flare + vec3(1.,.24,.02)*exp(-d*3.6)*.45;
-        gl_FragColor = vec4(mix(fire,color,alpha),max(alpha,fire.r));
+        float wave = angle + .014*sin(9.*angle-time*.55) + .19*d;
+        float filaments = texture2D(surface,vec2(wave*.95493, d*.76-time*.033)).g;
+        float jet = .5+.25*sin(13.*wave+time*.53)+.25*sin(23.*wave-time*.29);
+        float edgeFire = exp(-d*(10.+12.*filaments-9.*jet));
+        float rays = exp(-d*4.4) * pow(filaments,2.) * (.5+jet);
+        // Curved prominences follow the limb and slowly rise and fall.
+        vec2 loop = vec2(fract(angle*1.432395 + .032*time)-.5, d*3.8);
+        float arch = exp(-abs(length(loop)-.35)*46.) * jet * edgeFire;
+        vec3 fire = vec3(1.,.51,.13)*edgeFire + vec3(1.,.24,.033)*(rays+1.4*arch+.28*exp(-d*3.6));
+        gl_FragColor = vec4(mix(fire,color,alpha),max(alpha,min(1.,fire.r)));
         return;
     }
 
@@ -69,11 +84,13 @@ void main() {
         float cloud = texture2D(clouds, uv+vec2(time*.0008,0.)).r;
         color = mix(color*vec3(.92,1.13,1.34),vec3(1.),cloud*.95);
     }
-    color *= .055 + 1.22*pow(max(0.,diffuse),.56);
+    color *= .065 + 1.14*pow(max(0.,diffuse),.62);
+    color += vec3(.055,.027,.006) * lit;
+    color += vec3(.026,.041,.08) * (1.-lit) * pow(1.-z,1.6);
     if (kind == 3) color += texture2D(nights,uv).rgb * (1.-lit)*.96;
     color += air * (rim * (.07+1.12*lit) + .065*lit);
     color += vec3(.012,.016,.026);
-    float halo = exp(-max(0.,r-1.)*25.) * (.055+.53*lit);
+    float halo = exp(-max(0.,r-1.)*19.) * (.085+.58*lit);
     vec4 result = vec4(mix(air*halo, color, alpha), max(alpha,halo));
 
     // A grazing light catches the atmosphere above the night side of Earth.
@@ -104,9 +121,79 @@ void main() {
     gl_FragColor = result;
 }`;
 
-export function createRenderer(canvas, bodies, invalidate) {
-    const gl = canvas.getContext('webgl', { alpha:true, premultipliedAlpha:true, antialias:false });
-    if (!gl) return null;
+// Each asteroid keeps its own distance, orbital phase, brightness and size.
+// The GPU projects the entire belt in a single draw call.
+const beltVertex = `
+attribute vec4 rock;
+uniform vec2 axes;
+uniform vec2 viewport;
+uniform vec2 rotation;
+uniform float density;
+uniform float elapsed;
+varying vec4 dust;
+void main() {
+    float speed = .036 * pow(.647 / rock.y, 1.5);
+    float phase = rock.x + speed * elapsed;
+    float depth = sin(phase);
+    vec2 p = axes * rock.y * vec2(cos(phase), depth);
+    p = mat2(rotation.x,rotation.y,-rotation.y,rotation.x)*p;
+    gl_Position = vec4(p * vec2(2.,-2.) / viewport,0.,1.);
+    float shine = .83 + .17*sin(rock.x*112. + elapsed*.8);
+    float alpha = rock.w * shine * (.8+.2*depth);
+    vec3 hue = mix(vec3(.68,.78,1.),vec3(1.,.73,.43),smoothstep(.61,.68,rock.y));
+    dust = vec4(hue,1.) * alpha;
+    gl_PointSize = max(1.5,rock.z * density * (1.+.13*depth));
+}`;
+
+const beltFragment = `
+precision mediump float;
+varying vec4 dust;
+void main() {
+    vec2 d = gl_PointCoord - .5;
+    gl_FragColor = dust * (1.-smoothstep(.008,.25,dot(d,d)));
+}`;
+
+function makeBelt(gl, program) {
+    if (!program) return null;
+    const count = 2300;
+    const rocks = new Float32Array(count*4);
+    for (let i=0; i<count; i++) {
+        const orbit = .648 + .038*Math.sin(i*234.7)*Math.cos(i*34.1);
+        const size = i%53 === 0 ? 3.3 : i%7 === 0 ? 2.35 : 1.55;
+        const brightness = i%17 === 0 ? .85 : .28 + .12*Math.sin(i*37.45);
+        rocks.set([i*2.39996 % (Math.PI*2),orbit,size,brightness],i*4);
+    }
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,rocks,gl.STATIC_DRAW);
+    const rock = gl.getAttribLocation(program,'rock');
+    const axes = gl.getUniformLocation(program,'axes');
+    const rotation = gl.getUniformLocation(program,'rotation');
+    const viewport = gl.getUniformLocation(program,'viewport');
+    const elapsed = gl.getUniformLocation(program,'elapsed');
+    const density = gl.getUniformLocation(program,'density');
+    return {
+        draw({major,minor,slope},width,height,time) {
+            gl.useProgram(program);
+            gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+            gl.enableVertexAttribArray(rock);
+            gl.vertexAttribPointer(rock,4,gl.FLOAT,false,0,0);
+            gl.uniform2f(axes,major,minor);
+            gl.uniform2f(rotation,Math.cos(slope),Math.sin(slope));
+            gl.uniform2f(viewport,width,height);
+            gl.uniform1f(elapsed,time);
+            gl.uniform1f(density,gl.drawingBufferWidth/width * Math.min(1,width/720));
+            gl.drawArrays(gl.POINTS,0,count);
+            gl.disableVertexAttribArray(rock);
+        },
+        dispose() {
+            gl.deleteBuffer(buffer);
+            gl.deleteProgram(program);
+        },
+    };
+}
+
+function compile(gl, vertex, fragment) {
     const program = gl.createProgram();
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
         const shader = gl.createShader(type);
@@ -120,6 +207,15 @@ export function createRenderer(canvas, bodies, invalidate) {
         gl.deleteProgram(program);
         return null;
     }
+    return program;
+}
+
+export function createRenderer(canvas, bodies, invalidate) {
+    const gl = canvas.getContext('webgl', { alpha:true, premultipliedAlpha:true, antialias:false });
+    if (!gl) return null;
+    const program = compile(gl,vertex,fragment);
+    if (!program) return null;
+    const belt = bodies.length > 1 ? makeBelt(gl,compile(gl,beltVertex,beltFragment)) : null;
     gl.useProgram(program);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -127,8 +223,6 @@ export function createRenderer(canvas, bodies, invalidate) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
     const corner = gl.getAttribLocation(program, 'corner');
-    gl.enableVertexAttribArray(corner);
-    gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
     const uniforms = {};
     for (const name of ['centre','scale','reach','kind','spin','tilt','pixels','light','air','time','surface','clouds','nights']) {
         uniforms[name] = gl.getUniformLocation(program, name);
@@ -178,9 +272,14 @@ export function createRenderer(canvas, bodies, invalidate) {
     }
 
     return {
-        draw(points, width, height, time) {
+        draw(points, width, height, time, system, orbitTime) {
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clear(gl.COLOR_BUFFER_BIT);
+            belt?.draw(system,width,height,orbitTime);
+            gl.useProgram(program);
+            gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+            gl.enableVertexAttribArray(corner);
+            gl.vertexAttribPointer(corner,2,gl.FLOAT,false,0,0);
             gl.uniform1f(uniforms.time, time);
             if (textures.has('earth_clouds')) {
                 bind('earth_clouds', 1, uniforms.clouds);
@@ -196,11 +295,12 @@ export function createRenderer(canvas, bodies, invalidate) {
                 gl.uniform3fv(uniforms.air, body.air);
                 gl.uniform3fv(uniforms.light, light);
                 gl.uniform1f(uniforms.tilt, body.tilt);
-                gl.uniform1f(uniforms.spin, body.id === 3 ? .06+time*.008 : time*.006);
+                gl.uniform1f(uniforms.spin, (body.id === 3 ? .06 : 0) + time*body.spin);
                 gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
             }
         },
         dispose() {
+            belt?.dispose();
             for (const { texture, image } of textures.values()) {
                 if (image) image.onload = null;
                 gl.deleteTexture(texture);

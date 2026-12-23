@@ -3,12 +3,13 @@ import { createRenderer } from './planetRenderer';
 import './solar.css';
 
 const tau = Math.PI * 2;
+const spins = [.007,.003,-.004,.013,.011,.021,.018,-.012,.014];
 const worlds = [
     // Project, surface map, orbit, initial longitude, diameter, tilt, atmospheric colour
     ['Agni', 'sun', 0, 0, 106, 0, [1,.49,.17]],
-    ['Lekhak', 'mercury', .346, 5, 28, .06, [.8,.74,.65]],
-    ['Kubera', 'venus_atmosphere', .433, 216, 43, -.06, [1,.64,.26]],
-    ['Vaultrobe', 'earth_daymap', .51, 60, 63, -.39, [.23,.58,1]],
+    ['Lekhak', 'mercury', .405, 5, 28, .06, [.8,.74,.65]],
+    ['Kubera', 'venus_atmosphere', .466, 216, 43, -.06, [1,.64,.26]],
+    ['Vaultrobe', 'earth_daymap', .523, 60, 63, -.39, [.23,.58,1]],
     ['Simulation', 'mars', .59, 301, 39, -.44, [1,.45,.25]],
     ['Bhima', 'jupiter', .71, 144, 91, -.07, [.94,.71,.49]],
     ['Drishti', 'saturn', .82, 356, 69, .37, [.93,.8,.56]],
@@ -16,10 +17,10 @@ const worlds = [
     ['Drishyam', 'neptune', 1, 194, 55, -.48, [.2,.42,1]],
 ].map(([title,map,orbit,degrees,size,tilt,air], id) => ({
     title, map, orbit, angle:degrees*Math.PI/180, size, tilt, air, id,
+    spin:spins[id], rgb:air.map(channel => Math.round(channel*255)).join(','),
 }));
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const colour = body => body.air.map(channel => Math.round(channel*255)).join(',');
 
 function glow(ctx, x, y, radius, rgb, opacity) {
     const gradient = ctx.createRadialGradient(x,y,0,x,y,radius);
@@ -31,7 +32,7 @@ function glow(ctx, x, y, radius, rgb, opacity) {
 }
 
 function drawFallback(ctx, { x,y,radius,body,light }) {
-    const rgb = colour(body);
+    const rgb = body.rgb;
     const fill = ctx.createRadialGradient(x+radius*light[0]*.75,y-radius*light[1]*.75,0,x,y,radius);
     fill.addColorStop(0, body.id ? 'white' : '#fff9ce');
     fill.addColorStop(.45,'rgb(' + rgb + ')');
@@ -49,24 +50,24 @@ function drawFallback(ctx, { x,y,radius,body,light }) {
     }
 }
 
-function layout(width, height, time, bodies, mode, selected) {
+function layout(width, height, time, bodies, mode, emphasis) {
     if (mode !== 'map') {
         const body = bodies[0];
         const horizon = mode === 'horizon';
         const radius = horizon ? Math.max(width*.82,height*1.6) :
-            Math.min(height*.39, width*(body.id === 6 ? .214 : .38));
+            Math.min(height*(body.id ? .39 : .323), width*(body.id === 6 ? .214 : .38));
         return [{ body, x:width*.5, y:horizon ? radius+height*.33 : height*.5,
             radius, light:horizon ? [.14,.28,-.95] : [-.81,.53,.25] }];
     }
     const narrow = width < 640;
     const major = width * (narrow ? .39 : .427);
-    const minor = height * (narrow ? .433 : .415);
-    const slope = narrow ? -.18 : -Math.min(.13, height*.17/major);
+    const minor = height * (narrow ? .433 : .404);
+    const slope = narrow ? -.18 : -Math.min(.13, height*.102/major);
     const scale = clamp(Math.min(width/1080,height/500),.53,1.28);
     const points = bodies.map(body => {
         // Keep neighbouring orbits separated so their links remain selectable.
-        const drift = .13 * (1-body.orbit) * Math.sin(time*.13);
-        const theta = body.angle + time*.032 + drift;
+        const drift = .16 * (1-body.orbit) * Math.sin(time*.11);
+        const theta = body.angle + time*.041 + drift;
         const dx = major*body.orbit*Math.cos(theta);
         const dy = minor*body.orbit*Math.sin(theta);
         const x = width/2 + dx*Math.cos(slope) - dy*Math.sin(slope);
@@ -74,44 +75,115 @@ function layout(width, height, time, bodies, mode, selected) {
         const phase = Math.atan2(height/2-y,width/2-x);
         const front = .31 - Math.sin(theta)*.24;
         const side = Math.sqrt(1-front*front);
-        const radius = body.size*scale/2 * (body.title === selected ? 1.18 : 1);
-        return { body, x, y, radius, light:[side*Math.cos(phase),-side*Math.sin(phase),front], theta };
+        const depth = body.id ? Math.sin(theta) : 0;
+        const focus = emphasis[body.id];
+        const radius = body.size*scale/2 * (1+.095*depth) * (1+.16*focus);
+        return { body, x, y, radius, emphasis:focus, light:[side*Math.cos(phase),-side*Math.sin(phase),front], theta };
     });
     return { points, major, minor, slope };
 }
 
-function drawOrbits(ctx, system, width, height, time, selected) {
+function drawTracks(ctx, system, width, height) {
+    const { major, minor, slope, points } = system;
+    ctx.clearRect(0,0,width,height);
+    const sun = points[0];
+    glow(ctx,sun.x,sun.y,sun.radius*5.6,'235,70,12',.42);
+    glow(ctx,sun.x,sun.y,sun.radius*2.7,'255,142,34',.53);
+    ctx.save();
+    ctx.translate(width/2,height/2);
+    ctx.rotate(slope);
+    const track = ctx.createLinearGradient(0,-minor,0,minor);
+    track.addColorStop(0,'#b2bccd22');
+    track.addColorStop(.55,'#d3d8e441');
+    track.addColorStop(1,'#d3c2a940');
+    ctx.strokeStyle = track;
+    ctx.lineWidth = .85;
+    ctx.beginPath();
+    for (const {body} of points.slice(1)) {
+        ctx.moveTo(major*body.orbit,0);
+        ctx.ellipse(0,0,major*body.orbit,minor*body.orbit,0,0,tau);
+    }
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawTrails(ctx, system, width, height) {
     const { major, minor, slope, points } = system;
     ctx.save();
     ctx.translate(width/2,height/2);
     ctx.rotate(slope);
-    // A narrow asteroid belt gives the orbital plane depth, even when paused.
-    for (let i=0; i<1100; i++) {
-        const angle = i*2.39996 + time*(.023+.002*Math.sin(i));
-        const r = .644 + .027*Math.sin(234.7*i)*Math.cos(34*i);
-        const size = i%9 === 0 ? 1.4 : .74;
-        ctx.fillStyle = i%5 === 0 ? '#f9cc9459' : '#cbd3ec3b';
-        ctx.fillRect(major*r*Math.cos(angle), minor*r*Math.sin(angle), size, size);
-    }
-    for (const {body,theta} of points.slice(1)) {
-        const active = selected === body.title;
+    for (const {body,theta,emphasis} of points.slice(1)) {
+        const a = major*body.orbit;
+        const b = minor*body.orbit;
+        const start = theta-.72-emphasis*.21;
+        const trail = ctx.createLinearGradient(a*Math.cos(start),b*Math.sin(start),a*Math.cos(theta),b*Math.sin(theta));
+        const rgb = body.rgb;
+        trail.addColorStop(0,'rgba('+rgb+',0)');
+        trail.addColorStop(.67,'rgba('+rgb+','+(.31+.25*emphasis)+')');
+        trail.addColorStop(1,'rgba('+rgb+','+(.72+.27*emphasis)+')');
         ctx.beginPath();
-        ctx.ellipse(0,0,major*body.orbit,minor*body.orbit,0,0,tau);
-        ctx.strokeStyle = active ? '#f5cd875c' : '#c5c6d536';
-        ctx.lineWidth = active ? 1.05 : .8;
+        ctx.ellipse(0,0,a,b,0,start,theta);
+        ctx.strokeStyle = trail;
+        ctx.lineWidth = 1.3 + emphasis*.85;
         ctx.stroke();
-        for (let i=0;i<28;i++) {
-            ctx.beginPath();
-            ctx.ellipse(0,0,major*body.orbit,minor*body.orbit,0,theta-(i+1)*.022,theta-i*.022);
-            ctx.strokeStyle = 'rgba('+colour(body)+','+(1-i/28)*(active ? .88 : .39)+')';
-            ctx.lineWidth = active ? 1.7 : 1.1;
+        if (emphasis > .01) {
+            ctx.globalAlpha = .14*emphasis;
+            ctx.lineWidth = 6;
             ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(0,0,a,b,0,0,tau);
+            ctx.strokeStyle = '#ffca85';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
         }
     }
     ctx.restore();
 }
 
-function placeLabels(points, buttons, width, height) {
+// Tiny satellites cross the lit face or disappear behind their parent planet.
+const moons = [
+    { parent:3, distance:1.78, size:.15, rate:.46, phase:.25 },
+    { parent:5, distance:1.32, size:.068, rate:.58, phase:2.8 },
+    { parent:5, distance:1.64, size:.083, rate:.42, phase:.3 },
+    { parent:5, distance:2.03, size:.063, rate:.30, phase:3.94 },
+];
+const moonSurface = { id:9, map:'mercury', air:[.61,.65,.72], tilt:0, spin:.009 };
+
+function addMoons(points, time) {
+    const behind = [];
+    const inFront = [];
+    for (const moon of moons) {
+        const planet = points[moon.parent];
+        const theta = moon.phase + time*moon.rate;
+        const orbit = planet.radius*moon.distance;
+        const dx = orbit*Math.cos(theta);
+        const dy = orbit*.37*Math.sin(theta);
+        const satellite = {
+            body:moonSurface,
+            x:planet.x+dx*.96+dy*.28,
+            y:planet.y+dy*.96-dx*.28,
+            radius:Math.max(1.45,planet.radius*moon.size),
+            light:planet.light,
+        };
+        if (Math.sin(theta) < 0) behind.push(satellite);
+        else inFront.push(satellite);
+    }
+    return [...behind,...points,...inFront];
+}
+
+const labelOffsets = [
+    [0,1],[0,-1],[1,0],[-1,0],
+    [.72,1],[-.72,1],[.72,-1],[-.72,-1],
+    [1,.72],[-1,.72],[1,-.72],[-1,-.72],
+    [0,1.47],[0,-1.47],[1.22,0],[-1.22,0],
+    [1.1,1.1],[-1.1,1.1],[1.1,-1.1],[-1.1,-1.1],
+    [.6,1.48],[-.6,1.48],[.6,-1.48],[-.6,-1.48],
+    [0,2],[0,-2],[1.4,1],[-1.4,1],[1.4,-1],[-1.4,-1],
+    [.7,2],[-.7,2],[.7,-2],[-.7,-2],
+];
+
+function placeLabels(points, buttons, width, height, animate, ctx) {
     const occupied = points.map(({x,y,radius,body}) => ({x,y,w:radius*(body.id === 6 ? 3.4 : 2)+8,h:radius*2+8}));
     for (const point of points) {
         const {x,y,body,radius} = point;
@@ -120,10 +192,10 @@ function placeLabels(points, buttons, width, height) {
         const gap = Math.max(20, radius + 8);
         let best;
         let cost = Infinity;
-        for (const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]]) {
+        for (const [dx,dy] of labelOffsets) {
             const left = clamp(x+dx*(gap+w/2), w/2+3, width-w/2-3);
             const top = clamp(y+dy*(gap+h/2), h/2+2, height-h/2-2);
-            let overlap = control.dx === dx && control.dy === dy ? -12 : 0;
+            let overlap = control.dx === dx && control.dy === dy ? -24 : 0;
             for (const rect of occupied) {
                 const across = Math.max(0,(rect.w+w)/2+3-Math.abs(rect.x-left));
                 const down = Math.max(0,(rect.h+h)/2+3-Math.abs(rect.y-top));
@@ -132,84 +204,140 @@ function placeLabels(points, buttons, width, height) {
             if (overlap < cost) {
                 best = {x:left,y:top,w,h,dx,dy};
                 cost = overlap;
-                if (cost <= -12) break;
+                if (cost <= -24) break;
             }
         }
         occupied.push(best);
+        // Connect displaced captions to their planet on crowded mobile orbits.
+        const offsetX = best.x - x;
+        const offsetY = best.y - y;
+        const distance = Math.hypot(offsetX,offsetY);
+        const inset = Math.min(w/2/Math.abs(offsetX), h/2/Math.abs(offsetY));
+        const start = (radius+6)/distance;
+        if (distance*(1-inset-start) > 9) {
+            ctx.beginPath();
+            ctx.moveTo(x+offsetX*start,y+offsetY*start);
+            ctx.lineTo(best.x-offsetX*inset,best.y-offsetY*inset);
+            ctx.strokeStyle = '#f2dabe68';
+            ctx.lineWidth = .8;
+            ctx.stroke();
+        }
+        if (animate && control.dx !== undefined && (control.dx !== best.dx || control.dy !== best.dy)) {
+            label.animate?.([{opacity:.1},{opacity:1}], {duration:220,easing:'ease-out'});
+        }
         control.dx = best.dx;
         control.dy = best.dy;
-        button.style.transform = 'translate('+x+'px,'+y+'px)';
-        button.style.setProperty('--diameter',radius*2+'px');
-        label.style.transform = 'translate('+(best.x-x-w/2)+'px,'+(best.y-y-h/2)+'px)';
+        button.style.transform = 'translate3d('+x+'px,'+y+'px,0)';
+        const diameter = Math.round(radius*2);
+        if (control.diameter !== diameter) {
+            button.style.setProperty('--diameter',diameter+'px');
+            control.diameter = diameter;
+        }
+        const left = Math.round(best.x-x-w/2);
+        const top = Math.round(best.y-y-h/2);
+        if (left !== control.left || top !== control.top) {
+            label.style.transform = 'translate('+left+'px,'+top+'px)';
+            control.left = left;
+            control.top = top;
+        }
     }
 }
 
-export default function SolarScene({ project, selected, paused, children, horizon = false }) {
+export default function SolarScene({ project, selected, paused, hovering, children, horizon = false }) {
     const host = useRef(null);
     const state = useRef({});
     const mode = horizon ? 'horizon' : project ? 'portrait' : 'map';
     const selectedTitle = selected?.title;
     const title = project?.title;
+    const sunPortrait = mode === 'portrait' && title === worlds[0].title;
     useEffect(() => {
         const node = host.current;
         if (!window.ResizeObserver || !window.IntersectionObserver) return undefined;
         const background = node.querySelector('.orbit-lines');
         const canvas = node.querySelector('.solar-bodies');
         const ctx = background.getContext('2d');
+        const tracks = node.querySelector('.orbit-tracks');
+        const trackContext = tracks?.getContext('2d');
         const bodies = horizon ? worlds.filter(body => body.map === 'earth_daymap')
             : worlds.filter(body => !title || body.title === title);
         const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const buttons = {};
+        const emphasis = worlds.map(body => Number(body.title === state.current.active));
         let width, height, visible = false, frame, last, time = 0;
+        let orbitTime = 0, speed = 1, tracksDirty = true;
         let renderer;
         function paint() {
             if (!visible || !width || !height || document.hidden) return;
             ctx.clearRect(0,0,width,height);
-            const { active } = state.current;
-            const scene = layout(width,height,time,bodies,mode,active);
+            const scene = layout(width,height,orbitTime,bodies,mode,emphasis);
             const points = scene.points || scene;
             if (mode === 'map') {
-                drawOrbits(ctx,scene,width,height,time,active);
-                placeLabels(points, buttons, width, height);
+                if (tracksDirty) {
+                    drawTracks(trackContext,scene,width,height);
+                    tracksDirty = false;
+                }
+                drawTrails(ctx,scene,width,height);
+                placeLabels(points, buttons, width, height, !motion.matches && !state.current.stopped, ctx);
             }
             for (const point of points) {
                 const {body,x,y,radius} = point;
                 if (horizon) {
                     glow(ctx,x+width*.13,height*.39,height*.72,'255,110,31',.85);
                     glow(ctx,x,height*.46,width*.64,'63,120,190',.26);
+                } else if (!body.id && mode === 'map') {
+                    glow(ctx,x,y,radius*1.72,'255,145,42',.45+.085*Math.sin(time*1.8));
                 } else if (!body.id) {
                     glow(ctx,x,y,radius*5.1,'248,88,13',.52);
                     glow(ctx,x,y,radius*2.3,'255,149,36',.55);
                 } else {
-                    glow(ctx,x,y,radius*2.1,colour(body),body.title === active ? .42 : .16);
+                    glow(ctx,x,y,radius*2.2,body.rgb,.16+.32*(point.emphasis || 0));
                 }
                 if (!renderer) drawFallback(ctx,point);
             }
-            renderer?.draw(points,width,height,time);
+            const visibleBodies = mode === 'map' ? addMoons(points,orbitTime) : points;
+            renderer?.draw(visibleBodies,width,height,time,scene,orbitTime);
+        }
+        function updateFocus(amount) {
+            for (const body of bodies) {
+                const target = Number(body.title === state.current.active);
+                const current = emphasis[body.id];
+                emphasis[body.id] = Math.abs(target-current) < .001 ? target : current+(target-current)*amount;
+            }
         }
         function tick(now) {
             frame = requestAnimationFrame(tick);
-            if (now-last < 1000/30) return;
-            time += Math.min(.08,(now-last)/1000);
+            const dt = clamp((now-last)/1000,0,.065);
             last = now;
+            time += dt;
+            // Park the orbit under the pointer while clouds and sunlight keep moving.
+            const target = state.current.hovering ? 0 : 1;
+            speed += (target-speed)*(1-Math.exp(-dt*(target ? 5 : 18)));
+            if (speed < .001) speed = 0;
+            orbitTime += dt*speed;
+            updateFocus(1-Math.exp(-dt*10));
             paint();
         }
         function sync() {
             cancelAnimationFrame(frame);
             if (!visible || document.hidden) return;
+            const still = motion.matches || state.current.stopped;
+            if (still) updateFocus(1);
             paint();
             last = performance.now();
-            if (!motion.matches && !state.current.stopped) frame = requestAnimationFrame(tick);
+            if (!still) frame = requestAnimationFrame(tick);
         }
         function resize() {
             width = node.clientWidth;
             height = node.clientHeight;
             const scale = Math.min(window.devicePixelRatio || 1,2,2048/Math.max(width,1));
-            for (const layer of [background,canvas]) {
+            tracksDirty = true;
+            for (const layer of [background,canvas,tracks]) {
+                if (!layer) continue;
                 layer.width = Math.round(width*scale);
                 layer.height = Math.round(height*scale);
             }
             ctx.setTransform(scale,0,0,scale,0,0);
+            trackContext?.setTransform(scale,0,0,scale,0,0);
             for (const button of node.querySelectorAll('[data-world]')) {
                 const label = button.querySelector('.world-label');
                 buttons[button.dataset.world] = {button,label,width:label.offsetWidth,height:label.offsetHeight};
@@ -220,7 +348,7 @@ export default function SolarScene({ project, selected, paused, children, horizo
             visible = entry.isIntersecting;
             if (visible && renderer === undefined) renderer = createRenderer(canvas,bodies,paint);
             sync();
-        }, {rootMargin:'120px'});
+        });
         function contextLost(event) {
             event.preventDefault();
             renderer?.dispose();
@@ -255,10 +383,12 @@ export default function SolarScene({ project, selected, paused, children, horizo
     useEffect(() => {
         state.current.active = selectedTitle;
         state.current.stopped = paused;
+        state.current.hovering = hovering;
         state.current.sync?.();
-    }, [selectedTitle,paused]);
+    }, [selectedTitle,paused,hovering]);
 
-    return <div className={'solar-scene solar-'+mode} ref={host}>
+    return <div className={'solar-scene solar-'+mode+(sunPortrait ? ' solar-sun' : '')} ref={host}>
+        {mode === 'map' && <canvas className="orbit-tracks" aria-hidden="true" />}
         <canvas className="orbit-lines" aria-hidden="true" />
         <canvas className="solar-bodies" aria-hidden="true" />
         {children}
