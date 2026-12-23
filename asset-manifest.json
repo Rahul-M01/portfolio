@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/portfolio/static/css/main.f8d06f9b.css",
-    "main.js": "/portfolio/static/js/main.800f1e1a.js",
+    "main.css": "/portfolio/static/css/main.7220240c.css",
+    "main.js": "/portfolio/static/js/main.731e2167.js",
     "static/js/787.7da95b79.chunk.js": "/portfolio/static/js/787.7da95b79.chunk.js",
     "static/media/drishti.png": "/portfolio/static/media/drishti.5c1a2596a61d90e50d70.png",
     "static/media/black-hole-horizon.jpg": "/portfolio/static/media/black-hole-horizon.7615a08e7a003da3ad56.jpg",
@@ -9,12 +9,12 @@
     "static/media/discord.png": "/portfolio/static/media/discord.18068f52d65606f255fc.png",
     "static/media/homelab.png": "/portfolio/static/media/homelab.150edc4ff62f8207f612.png",
     "index.html": "/portfolio/index.html",
-    "main.f8d06f9b.css.map": "/portfolio/static/css/main.f8d06f9b.css.map",
-    "main.800f1e1a.js.map": "/portfolio/static/js/main.800f1e1a.js.map",
+    "main.7220240c.css.map": "/portfolio/static/css/main.7220240c.css.map",
+    "main.731e2167.js.map": "/portfolio/static/js/main.731e2167.js.map",
     "787.7da95b79.chunk.js.map": "/portfolio/static/js/787.7da95b79.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.f8d06f9b.css",
-    "static/js/main.800f1e1a.js"
+    "static/css/main.7220240c.css",
+    "static/js/main.731e2167.js"
   ]
 }
