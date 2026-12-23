@@ -42,10 +42,3 @@
     .case-page .case-mast { font-size:.82rem; gap:6px; }
     .case-page .case-actions .button { font-size:.93rem; }
 }
-@media (prefers-reduced-motion:no-preference) {
-    .solar-portrait { animation:planet-approach 1.05s cubic-bezier(.16,.74,.21,1) both; }
-    @keyframes planet-approach {
-        from { opacity:.25; transform:translate3d(6%,3%,0) scale(.7); }
-        to { opacity:1; transform:none; }
-    }
-}

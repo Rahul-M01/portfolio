@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import BlackHole from '../common/BlackHole';
+import { PlanetJourney } from '../common/planetFlight';
 import SolarScene from '../common/SolarScene';
 import { allProjects } from '../content/portfolio';
 import './atlas.css';
@@ -12,20 +13,27 @@ function projectHash(project) {
 function Destination({ project, children, ...props }) {
     return project.external
         ? <a {...props} href={project.href} target="_blank" rel="noreferrer">{children}</a>
-        : <Link viewTransition {...props} to={project.href}>{children}</Link>;
+        : <Link {...props} to={project.href}>{children}</Link>;
 }
 
 function ProjectMap() {
     const { hash } = useLocation();
     const navigate = useNavigate();
+    const journey = useContext(PlanetJourney);
     const [list, setList] = useState(false);
-    const [paused, setPaused] = useState(false);
+    const [paused, setPaused] = useState(() => journey?.paused ?? false);
     const [pointing, setPointing] = useState(false);
     const controls = useRef([]);
     const group = hash === '#services' ? 'work' : hash.slice(1);
     const selected = allProjects.find(item => projectHash(item) === hash)
+        || allProjects.find(item => item.title === journey?.lastProject)
         || (['apps','experiments','services'].includes(hash.slice(1)) && allProjects.find(item => item.groupId === group))
         || allProjects[0];
+
+    function togglePause() {
+        if (journey) journey.paused = !paused;
+        setPaused(!paused);
+    }
 
     function select(project) {
         navigate('/' + projectHash(project), { replace:true, state:{ choosingPlanet:true } });
@@ -47,7 +55,7 @@ function ProjectMap() {
             </div>
             <div className="map-controls">
                 {!list && <button className="pause-orbits" aria-label={paused ? 'Resume orbits' : 'Pause orbits'}
-                    onClick={() => setPaused(!paused)}><span className={paused ? 'play' : 'pause'} /></button>}
+                    onClick={togglePause}><span className={paused ? 'play' : 'pause'} /></button>}
                 <button className="view-switch" aria-label={list ? 'Orbit view' : 'List view'}
                     onClick={() => { setPointing(false); setList(!list); }}>
                     <span aria-hidden="true" className={list ? 'orbit-icon' : 'list-icon'} />

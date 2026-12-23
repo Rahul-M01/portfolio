@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import usePageTracker from './useTracker';
+import { PlanetJourney } from '../common/planetFlight';
 import Chrome from '../common/Chrome';
 import Header from '../header/header';
 import LaunchIntro from '../common/LaunchIntro';
@@ -12,7 +13,16 @@ export default function LayoutWithTracker() {
     const previousPath = useRef(pathname);
     const initialKey = useRef(key);
     const positions = useRef(new Map());
+    const journey = useRef({});
     usePageTracker();
+
+    useLayoutEffect(() => {
+        const surface = journey.current;
+        return () => {
+            surface.renderer?.dispose();
+            surface.renderer = undefined;
+        };
+    }, []);
 
     useLayoutEffect(() => {
         const previous = window.history.scrollRestoration;
@@ -47,8 +57,12 @@ export default function LayoutWithTracker() {
             focusTarget.tabIndex = -1;
             focusTarget.focus({ preventScroll: true });
         }
+        // Both scenes measure against the viewport, after scroll restoration.
+        const surface = journey.current;
+        const flying = changedPage && surface.arrive?.(surface.departure);
+        surface.departure = null;
         const nativeTransition = window.CSS?.supports?.('selector(:active-view-transition)') && document.documentElement.matches(':active-view-transition');
-        if (changedPage && !nativeTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (changedPage && !flying && !nativeTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             main.animate?.([{ opacity: .45, translate: '28px 0' }, { opacity: 1, translate: '0 0' }],
                 { duration: 480, easing: 'cubic-bezier(.22,.65,.25,1)' });
         }
@@ -59,10 +73,10 @@ export default function LayoutWithTracker() {
         return () => window.removeEventListener('scroll', remember);
     }, [key, pathname, hash, navigation, state]);
 
-    return <>
+    return <PlanetJourney.Provider value={journey.current}>
         <Chrome emergingStars={pathname === '/'} />
         <Header />
         {pathname === '/' && key === initialKey.current && <LaunchIntro />}
         <Outlet />
-    </>;
+    </PlanetJourney.Provider>;
 }

@@ -210,12 +210,12 @@ function compile(gl, vertex, fragment) {
     return program;
 }
 
-export function createRenderer(canvas, bodies, invalidate) {
+export function createRenderer(canvas, invalidate) {
     const gl = canvas.getContext('webgl', { alpha:true, premultipliedAlpha:true, antialias:false });
     if (!gl) return null;
     const program = compile(gl,vertex,fragment);
     if (!program) return null;
-    const belt = bodies.length > 1 ? makeBelt(gl,compile(gl,beltVertex,beltFragment)) : null;
+    let belt;
     gl.useProgram(program);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -229,28 +229,28 @@ export function createRenderer(canvas, bodies, invalidate) {
     }
 
     const textures = new Map();
-    // The overview shows nine small spheres at once. Reserve the full texture
-    // resolution for close-ups and reuse a single upload canvas for the map.
-    const overview = bodies.length > 1;
-    const bufferCanvas = overview ? document.createElement('canvas') : null;
-    if (overview) {
-        bufferCanvas.width = 512;
-        bufferCanvas.height = 256;
-    }
-    function load(name, color) {
-        const texture = gl.createTexture();
+    // Keep the small maps resident between routes. A single close-up can
+    // replace them in place without briefly exposing an unloaded texture.
+    const scratch = document.createElement('canvas');
+    scratch.width = 512;
+    scratch.height = 256;
+    function load(name, color, detailed) {
+        const entry = textures.get(name);
+        if (entry?.detailed === detailed) return;
+        if (entry?.image) entry.image.onload = null;
+        const texture = entry?.texture || gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+        if (!entry) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
             Uint8Array.from([...color.map(channel => channel*228), 255]));
         const image = new Image();
         image.onload = () => {
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
-            if (overview) {
-                bufferCanvas.getContext('2d').drawImage(image, 0, 0, bufferCanvas.width, bufferCanvas.height);
+            if (!detailed) {
+                scratch.getContext('2d').drawImage(image, 0, 0, scratch.width, scratch.height);
             }
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bufferCanvas || image);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, detailed ? image : scratch);
             image.onload = null;
             textures.get(name).image = null;
             gl.generateMipmap(gl.TEXTURE_2D);
@@ -258,12 +258,30 @@ export function createRenderer(canvas, bodies, invalidate) {
             invalidate();
         };
         image.src = process.env.PUBLIC_URL + '/planets/' + name + '.jpg';
-        textures.set(name, { texture, image });
+        textures.set(name, { texture, image, detailed });
     }
-    for (const body of bodies) load(body.map, body.air);
-    if (bodies.some(body => body.id === 3)) {
-        load('earth_clouds', [0,0,0]);
-        load('earth_nightmap', [0,0,0]);
+    function prepare(group, selected) {
+        const focus = group.length === 1 ? group[0] : group.find(body => body.title === selected);
+        if (group.length > 1 && belt === undefined) belt = makeBelt(gl,compile(gl,beltVertex,beltFragment));
+        const names = new Set(group.map(body => body.map));
+        if (group.some(body => body.id === 3)) {
+            names.add('earth_clouds');
+            names.add('earth_nightmap');
+        }
+        // Release large textures when visiting a different close-up.
+        for (const [name,entry] of textures) {
+            if (!entry.detailed || names.has(name)) continue;
+            if (entry.image) entry.image.onload = null;
+            gl.deleteTexture(entry.texture);
+            textures.delete(name);
+        }
+        // Warm the selected close-up while the project preview is visible.
+        for (const body of group) load(body.map, body.air, body === focus);
+        if (names.has('earth_clouds')) {
+            const detailed = focus?.id === 3;
+            load('earth_clouds', [0,0,0], detailed);
+            load('earth_nightmap', [0,0,0], detailed);
+        }
     }
     function bind(name, unit, slot) {
         gl.activeTexture(gl.TEXTURE0 + unit);
@@ -272,10 +290,11 @@ export function createRenderer(canvas, bodies, invalidate) {
     }
 
     return {
+        prepare,
         draw(points, width, height, time, system, orbitTime) {
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clear(gl.COLOR_BUFFER_BIT);
-            belt?.draw(system,width,height,orbitTime);
+            if (system?.points) belt?.draw(system,width,height,orbitTime);
             gl.useProgram(program);
             gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
             gl.enableVertexAttribArray(corner);

@@ -28,7 +28,7 @@ export default function ProjectDetail({ path, description, features, sectionTitl
     return <div className="site-page case-page">
         <main tabIndex={-1} id="main-content">
             <header className="case-opening">
-                <div className="case-mast shell"><Link viewTransition to={'/#preview-' + project.title.toLowerCase()}>← All projects</Link><span>{project.group} <i>/</i> {project.year}</span></div>
+                <div className="case-mast shell"><Link to={'/#preview-' + project.title.toLowerCase()}>← All projects</Link><span>{project.group} <i>/</i> {project.year}</span></div>
                 <div className="case-spread shell">
                     <div className="case-lead"><p className="case-kind">{project.tag}</p>
                         <h1 id="project-name">{project.title}</h1><p className="case-description">{description}</p>
@@ -69,7 +69,7 @@ export default function ProjectDetail({ path, description, features, sectionTitl
                         <div><small>{i ? 'Next project' : 'Previous project'}</small><strong>{related.title}</strong></div>
                         <span aria-hidden="true">{i ? '→' : '←'}</span>
                     </ProjectLink>)}
-                    <Link viewTransition to={'/#' + project.groupId}>Back to all projects</Link>
+                    <Link to={'/#' + project.groupId}>Back to all projects</Link>
                 </nav>
             </div>
         </main><Footer compact />

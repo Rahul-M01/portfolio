@@ -79,7 +79,7 @@ export default function Header() {
             }}><span className="brand-name">Rahul Mahajan</span></Link>
             <button ref={toggle} className="menu-toggle" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen(!open)}><span /><span /></button>
             <nav id="site-navigation" className={`site-nav ${open ? 'is-open' : ''}`} aria-label="Main navigation">
-                {navigation.map(item => <Link viewTransition={pathname !== '/'} key={item.id} to={`/#${item.id}`} aria-current={active === item.id ? 'location' : undefined} onClick={event => revisit(event, item.id)}>{item.label}</Link>)}
+                {navigation.map(item => <Link viewTransition={pathname !== '/' && item.id !== 'work'} key={item.id} to={`/#${item.id}`} aria-current={active === item.id ? 'location' : undefined} onClick={event => revisit(event, item.id)}>{item.label}</Link>)}
                 <a className="nav-external" href={process.env.REACT_APP_GITHUB_URL || 'https://github.com/Rahul-M01'} target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
             </nav>
         </div>
