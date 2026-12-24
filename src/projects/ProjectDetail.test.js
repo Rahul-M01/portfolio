@@ -1,49 +1,38 @@
 import React from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Drishyam from './drishyam/drishyam';
-import Homelab from './homelab/homelab';
 import Drishti from './drishti/drishti';
+import Bot from './discord_bot/bot';
+import Vaultrobe from './Vaultrobe';
 
 jest.mock('../common/Chrome', () => () => null);
 jest.mock('../common/smoothScroll', () => ({ smoothTo: jest.fn() }));
+beforeEach(() => { window.matchMedia = jest.fn(() => ({ matches: false })); });
 const show = Page => render(<MemoryRouter future={{v7_startTransition:true,v7_relativeSplatPath:true}}><Page /></MemoryRouter>);
 
-test('every feature is visible and details can be opened independently', () => {
+test('the best features are readable without opening anything', () => {
     show(Drishyam);
-    for(const name of ['Uploads & playback','Save from a link','Hosted at home','Library controls']) {
-        expect(screen.getByRole('heading',{level:3,name})).toBeVisible();
-    }
-    const button=screen.getByRole('button',{name:'More detail about Save from a link'});
-    const panel=document.getElementById(button.getAttribute('aria-controls'));
-    expect(panel).not.toBeVisible();
-    fireEvent.click(button);
-    expect(panel).toBeVisible();
-    expect(button).toHaveAttribute('aria-expanded','true');
-    expect(panel).toHaveTextContent('uses yt-dlp');
-    expect(screen.getByRole('button',{name:'Less detail about Uploads & playback'})).toHaveAttribute('aria-expanded','true');
-    fireEvent.click(button);
-    expect(panel).not.toBeVisible();
+    const best = screen.getByRole('region', { name: 'Best of Drishyam' });
+    const headings = within(best).getAllByRole('heading', { level: 2 });
+    expect(headings).toHaveLength(3);
+    for (const heading of headings) expect(heading).toBeVisible();
+    expect(within(best).getByText(/link to a cooking video/)).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Play: Pasting a recipe link/ })).toBeInTheDocument();
 });
 
-test('expand and collapse all keep disclosure states consistent', () => {
-    show(Drishyam);
-    fireEvent.click(screen.getByRole('button',{name:'Expand all details'}));
-    const buttons=screen.getAllByRole('button',{name:/Less detail about/});
-    expect(buttons).toHaveLength(4);
-    for(const button of buttons) expect(document.getElementById(button.getAttribute('aria-controls'))).toBeVisible();
-    fireEvent.click(screen.getByRole('button',{name:'Collapse all details'}));
-    for(const button of screen.getAllByRole('button',{name:/More detail about/})) {
-        expect(button).toHaveAttribute('aria-expanded','false');
-        expect(document.getElementById(button.getAttribute('aria-controls'))).not.toBeVisible();
-    }
+test('Vaultrobe leads with real app screens and has no calculator', () => {
+    show(Vaultrobe);
+    expect(screen.getByRole('link', { name: /See the app/ })).toHaveAttribute('href', '#lead');
+    expect(within(document.getElementById('lead')).getAllByRole('img')).toHaveLength(3);
+    expect(screen.getByRole('heading', { name: 'Live AR try-on' })).toBeVisible();
+    expect(screen.queryByText(/per wear/i)).toBeNull();
 });
 
-test('in-progress homelab status remains visible without opening details', () => {
-    show(Homelab);
-    const card=screen.getByRole('heading',{name:'Prometheus',level:3}).closest('article');
-    expect(within(card).getByText(/I'm wiring up Prometheus/)).toBeVisible();
-    expect(within(card).getByRole('button')).toHaveAttribute('aria-expanded','false');
+test('Bhima leads with a hand of blackjack', () => {
+    show(Bot);
+    expect(screen.getByRole('link', { name: /Play a hand/ })).toHaveAttribute('href', '#lead');
+    expect(within(document.getElementById('lead')).getByRole('region', { name: 'Interactive blackjack sample' })).toBeInTheDocument();
 });
 
 test('related work includes external next project and a return link', () => {

@@ -1,34 +1,29 @@
 import React from 'react';
 import ProjectDetail from '../ProjectDetail';
+import clip from '../../assets/screenshots/drishyam.mp4';
+import poster from '../../assets/screenshots/drishyam-poster.webp';
 
 const features = [
     {
-        title: "Uploads & playback",
-        summary: "I can upload a file and watch it from the same page.",
-        detail: "The library shows a thumbnail, duration and file details for each video. Playback uses the browser's own video player.",
+        title: 'Recipes out of cooking videos',
+        text: 'I paste the link to a cooking video. Drishyam saves the video and turns its caption into a list of ingredients and steps.',
     },
     {
-        title: "Save from a link",
-        summary: "Pasting a supported link starts a background download.",
-        detail: "Drishyam uses yt-dlp to fetch the video. FFmpeg converts the download for playback.",
+        title: "Ask what's for dinner",
+        text: 'I can message it on WhatsApp and ask for something quick with mushrooms. A model on my own computer looks through what I have saved.',
     },
     {
-        title: "Hosted at home",
-        summary: "My video files stay on Agni, behind a sign-in.",
-        detail: "Uploads and downloads end up in the same archive, so I only have one library to look through.",
-    },
-    {
-        title: "Library controls",
-        summary: "Tags and batch renaming help keep the library in order.",
-        detail: "I can navigate with the keyboard or make a share link that expires.",
+        title: 'Mine to keep',
+        text: 'The videos and recipes live on my own machine, so they stay put when the original post disappears.',
     },
 ];
 
 export default function Project() {
     return <ProjectDetail
         path="/drishyam"
-        sectionTitle="How it works"
-        description="I built Drishyam so I could save a video and find it again later. I paste a link or upload a file, and my server takes care of the conversion."
+        lead={{ src: clip, poster, alt: 'Pasting a recipe link and getting its ingredients and steps' }}
+        caption="Recorded in the app with a sample recipe. Colours toned to match this site."
+        description="Drishyam keeps the recipes I find online. I paste a link and it saves just the ingredients and steps, without the life story above them."
         features={features}
     />;
 }

@@ -1,49 +1,33 @@
-import React, { useState } from 'react';
+import React from 'react';
 import ProjectDetail from './ProjectDetail';
 import './vaultrobe.css';
+import outfits from '../assets/screenshots/vaultrobe-outfits.webp';
+import tracking from '../assets/screenshots/vaultrobe-ar.webp';
+import packing from '../assets/screenshots/vaultrobe-packing.webp';
 
 const features = [
     {
-        title: 'Adding clothes',
-        summary: 'Take a photo of a piece and Vaultrobe cuts it out against a plain background.',
-        detail: 'The cutout runs on the iPhone. I can search the wardrobe by name, brand or colour without signing in.',
+        title: 'Outfits from my own clothes',
+        text: "I say where I'm going and what the weather's like. Vaultrobe suggests an outfit from my wardrobe, and I can swap any piece.",
     },
     {
-        title: 'Putting an outfit together',
-        summary: 'I can lay pieces out together, save a combination and pull it up the next time I need it.',
-        detail: 'When I log an outfit, the wear count updates for the pieces in it. I can also set clothes aside for the wash.',
+        title: 'Live AR try-on',
+        text: "The iPhone camera follows my shoulders, arms and legs, and fits my clothes to them as I move. I'm still testing this part.",
     },
     {
-        title: 'Packing for a trip',
-        summary: 'I plan what to wear each day and tick off the clothes as they go in the bag.',
-        detail: 'I can see which pieces I\'ll wear more than once and check the packing list before I leave.',
-    },
-    {
-        title: 'Tracking what gets worn',
-        summary: 'The app keeps the price I paid alongside the number of times I\'ve worn each piece.',
-        detail: 'I can also check estimated resale values and compare prices before deciding what to sell.',
+        title: 'A bag packed for the trip',
+        text: 'This sample trip needs seven pieces for five days. I get an outfit for each day and a list to tick off as I pack.',
     },
 ];
 
 export default function Vaultrobe() {
-    const [price, setPrice] = useState('90');
-    const [wears, setWears] = useState(30);
-    const valid = price !== '' && Number(price) >= 0 && Number(price) <= 100000;
-    return <ProjectDetail path="/vaultrobe" sectionTitle="How I use it"
-        description="I built Vaultrobe to keep track of the clothes I own. I can photograph a jacket, try it alongside different pieces in my wardrobe and save the outfits I'd wear again."
-        features={features}>
-        <section className="wear-example" id="wear" aria-labelledby="wear-heading">
-            <div><h2 id="wear-heading">Cost per wear</h2>
-                <p>A £90 jacket worn 30 times costs less per wear than a £20 shirt worn twice. Try it with a piece you own.</p>
-            </div>
-            <div className="wear-inputs">
-                <label>Price paid (£)<input type="number" min="0" max="100000" step=".01"
-                    value={price} onChange={event => setPrice(event.target.value)} /></label>
-                <label>Times worn <span>{wears}</span>
-                    <input type="range" min="1" max="250" value={wears}
-                        onChange={event => setWears(Number(event.target.value))} /></label>
-                <output aria-live="polite">{valid ? '£' + (Number(price)/wears).toFixed(2) + ' per wear' : 'Enter a price from £0 to £100,000'}</output>
-            </div>
-        </section>
+    return <ProjectDetail path="/vaultrobe" action="See the app" features={features}
+        caption="App screens with sample clothes. The middle picture illustrates the points the try-on follows. Colours toned to match this site."
+        description="An iPhone app I'm building for the clothes I already own. It puts outfits together, packs for trips and tries clothes on me live through the camera.">
+        <div className="wardrobe">
+            <img className="wardrobe-screen" src={outfits} width="720" height="1496" alt="A suggested outfit of a dark knit, wide trousers and suede loafers" />
+            <img className="wardrobe-outfit" src={tracking} width="740" height="1450" alt="A chore coat, jeans and loafers with tracking points at the shoulders, elbows, wrists, hips, knees and ankles" />
+            <img className="wardrobe-screen" src={packing} width="720" height="1524" alt="A packing plan with an outfit for each of five days" />
+        </div>
     </ProjectDetail>;
 }

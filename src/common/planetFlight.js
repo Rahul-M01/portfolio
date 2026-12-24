@@ -37,14 +37,40 @@ export function captureText(node) {
     text.querySelector('.solar-scene').replaceChildren();
     // The heading takes its type from the page it was on.
     if (section.closest('.home-universe')) text.classList.add('home-universe');
-    Object.assign(text.style,{position:'absolute',left:left+'px',top:top+'px',width:width+'px'});
+    Object.assign(text.style,{position:'absolute',margin:0,left:left+'px',top:top+'px',width:width+'px'});
     return text;
+}
+
+// Copy the picture on the shared canvas, unless the next one is still due.
+export function copyPlanets({canvas,renderer}) {
+    if (!renderer?.readable || !canvas.width || canvas.style.visibility === 'hidden') return null;
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    copy.getContext('2d').drawImage(canvas,0,0);
+    return copy;
+}
+
+// The canvas keeps its last picture until the next one is drawn. Hide it for
+// that moment, or a planet meant for one page shows up stretched on another.
+export function hideUntilDrawn({canvas,renderer}, run = () => {}) {
+    function show() {
+        canvas.style.visibility = '';
+        run();
+    }
+    if (!renderer?.afterDraw) {
+        show();
+        return () => {};
+    }
+    canvas.style.visibility = 'hidden';
+    return renderer.afterDraw(show);
 }
 
 // Run one flight at a time and hand the live globe back to its page at the
 // end. Any input skips it.
-function begin(surface, { overlay, to, length, clock, animations, progress, render }) {
-    const {canvas} = surface;
+function begin(surface, { overlay, to, length, clock, animations, progress, render, cover }) {
+    const {canvas,renderer} = surface;
+    surface.settle?.();
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const interrupts = ['touchstart','resize'];
     let last = performance.now(), frame, lastWheel = last;
@@ -52,7 +78,11 @@ function begin(surface, { overlay, to, length, clock, animations, progress, rend
     // new page appears can't swallow the flight. Never wait beyond half a second.
     const moving = [...overlay.getAnimations({subtree:true}),...animations].filter(Boolean);
     const deadline = last+500;
-    let steady = 0, held = true;
+    let steady = 0, held = true, ready = false;
+    const stopWaiting = hideUntilDrawn({canvas,renderer:renderer.afterDraw && renderer},() => {
+        ready = true;
+        cover?.remove();
+    });
     for (const animation of moving) animation.pause();
     // A wheel or trackpad keeps coasting after the click that started the
     // flight. Ignore that, and only stop for a new scroll.
@@ -73,13 +103,36 @@ function begin(surface, { overlay, to, length, clock, animations, progress, rend
         window.removeEventListener('wheel',onWheel,{capture:true});
         window.removeEventListener('keydown',onKey);
         motion.removeEventListener('change',finish);
+        stopWaiting();
         for (const animation of animations) animation?.cancel();
-        to.node.style.visibility = '';
+        const last = copyPlanets(surface);
+        if (last) canvas.replaceWith(last);
         to.node.append(canvas);
-        for (const animation of overlay.getAnimations({subtree:true})) animation.cancel();
-        overlay.remove();
         surface.flight = null;
-        surface.resume?.();
+        let limit;
+        function settle() {
+            if (surface.settle !== settle) return;
+            surface.settle = null;
+            clearTimeout(limit);
+            to.node.style.visibility = '';
+            for (const animation of overlay.getAnimations({subtree:true})) animation.cancel();
+            overlay.remove();
+        }
+        surface.settle = settle;
+        const drawn = () => { if (surface.settle === settle) settle(); };
+        // Leave the last frame up until the page has drawn its own. It moves
+        // with the page in case someone is already scrolling.
+        if (last && surface.renderer) {
+            for (const animation of overlay.getAnimations({subtree:true})) animation.finish();
+            Object.assign(overlay.style,{position:'absolute',inset:'auto 0',top:window.scrollY+'px',height:window.innerHeight+'px'});
+            hideUntilDrawn(surface,drawn);
+            limit = setTimeout(settle,1500);
+            surface.resume?.();
+        } else {
+            settle();
+            hideUntilDrawn(surface);
+            surface.resume?.();
+        }
     }
     function step(now) {
         const elapsed = clock.playState === 'finished' ? 1 : Math.min(1,clock.currentTime/length);
@@ -87,7 +140,7 @@ function begin(surface, { overlay, to, length, clock, animations, progress, rend
         surface.time += Math.max(0,Math.min(.05,(now-last)/1000));
         if (held) {
             steady = now > last && now-last < 40 ? steady+1 : 0;
-            if (steady > 1 || now > deadline) {
+            if ((steady > 1 && ready) || now > deadline) {
                 held = false;
                 lastWheel = now;
                 for (const animation of moving) animation.play();
@@ -184,6 +237,18 @@ export function flyBetween(surface, from, to, heading, rise) {
     const clock = disc.animate(approach.map(({t,transform}) => ({transform,opacity:rise ? 1 : smooth(Math.min(1,t*4.5))})),timing);
     haze.animate(approach.map(({t,transform}) => ({transform,opacity:smooth(t)})),timing);
     overlay.append(haze,disc);
+    // Hold the risen planet in place, then lift the dusk off its lower half.
+    const cover = rise?.cover;
+    if (rise) {
+        const dusk = document.createElement('div');
+        dusk.className = 'flight-dusk';
+        for (const layer of cover ? [cover,dusk] : [dusk]) {
+            for (const key of ['left','top','width','height']) layer.style[key] = rise.rect[key]+'px';
+            overlay.append(layer);
+        }
+        if (cover) cover.className = 'flight-cover';
+        dusk.animate([{opacity:1},{opacity:0}],{duration:length*.4,fill:'both',easing:'ease-out'});
+    }
     document.body.append(overlay);
 
     const arrival = to.node.closest('main').animate([
@@ -199,7 +264,7 @@ export function flyBetween(surface, from, to, heading, rise) {
 
     const [sideX,sideY,front] = point.light;
     return begin(surface,{
-        overlay,to,length,clock,animations:[arrival,stars],
+        overlay,to,length,clock,cover,animations:[arrival,stars],
         progress:() => 1,
         render() {
             const t = smooth(Math.min(1,(clock.currentTime || 0)/length));
@@ -251,6 +316,16 @@ export function flyToPlanet(surface, from, to) {
     disc.append(canvas);
     if (from.text) overlay.append(from.text);
     overlay.append(sky,captions,haze,disc);
+    // Keep the picture from the last page until the globe is ready to move.
+    const {cover} = from;
+    const whole = cover && opening && from.progress === undefined;
+    if (whole) {
+        for (const key of ['width','height','transformOrigin']) cover.style[key] = sky.style[key];
+        overlay.append(cover);
+    } else if (cover) {
+        cover.className = 'flight-cover';
+        disc.append(cover);
+    }
     document.body.append(overlay);
     const duration = opening ? 860 : 760;
     const initial = from.progress ?? (opening ? 0 : 1);
@@ -275,7 +350,7 @@ export function flyToPlanet(surface, from, to) {
     });
     const camera = disc.animate(path.map(p => ({transform:p.close})),timing);
     haze.animate(path.map(p => ({transform:p.close,opacity:smooth(p.progress)})),timing);
-    sky.animate(path.map(p => ({
+    for (const layer of whole ? [sky,cover] : [sky]) layer.animate(path.map(p => ({
         transform:p.wide,opacity:Math.max(TRACE,1-smooth(Math.min(1,p.progress*1.65))),
     })),timing);
     captions.animate(path.map(p => ({
@@ -295,7 +370,7 @@ export function flyToPlanet(surface, from, to) {
         { transform:'scale(1)' },
     ], {duration:length,easing:'ease-in-out'});
     return begin(surface,{
-        overlay,to,length,clock:camera,animations:[arrival,starMotion],progress:at,
+        overlay,to,length,cover,clock:camera,animations:[arrival,starMotion],progress:at,
         render(progress) {
             renderer.draw([{
                 body:planet.body, radius:closeRadius, x:portrait.point.x, y:portrait.point.y,

@@ -1,34 +1,29 @@
 import React from 'react';
 import ProjectDetail from '../ProjectDetail';
+import clip from '../../assets/screenshots/drishti.mp4';
+import poster from '../../assets/screenshots/drishti-poster.webp';
 
 const features = [
     {
-        title: "Project checks",
-        summary: "Drishti checks the working tree, required files and dependencies in each repository.",
-        detail: "It recognises Node, Python and Gradle projects. The dashboard records the recent checks so I can see when something changed.",
+        title: 'Live without refreshing',
+        text: 'The server checks every project at the same time and streams each result to the dashboard as it comes in.',
     },
     {
-        title: "Dashboard updates",
-        summary: "The desktop view updates as each set of checks comes in.",
-        detail: "Server-sent events carry the results to the dashboard. Drishti also exposes a metrics endpoint for Prometheus.",
+        title: 'It tells me first',
+        text: 'Drishti sits in the system tray and sends a desktop notification when a project breaks.',
     },
     {
-        title: "Network checks",
-        summary: "A project can have a local service port to check.",
-        detail: "The result sits alongside the repository checks. I can see when the files are in place but the service itself isn't answering.",
-    },
-    {
-        title: "Background monitoring",
-        summary: "Drishti keeps checking from the system tray and can send desktop notifications.",
-        detail: "A JSON file lists the projects to watch. The dashboard server listens on the local machine.",
+        title: 'Works with Prometheus',
+        text: 'The same checks are published as metrics, so I can graph them next to the rest of my server.',
     },
 ];
 
 export default function Project() {
     return <ProjectDetail
         path="/drishti"
-        sectionTitle="What Drishti checks"
-        description="Drishti keeps an eye on my local projects. I can see which repositories have uncommitted changes, which dependencies are missing and whether a service is reachable."
+        lead={{ src: clip, poster, alt: 'Two projects break on the dashboard, then recover' }}
+        caption="Recorded in the app as two sample projects break and recover. Colours toned to match this site."
+        description="Drishti watches all my local projects on one screen. The moment a service stops answering or a dependency goes missing, its card turns red."
         features={features}
     />;
 }

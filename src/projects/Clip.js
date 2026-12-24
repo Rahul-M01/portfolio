@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { screenshots } from '../content/screenshots';
-import './gallery.css';
+import './clip.css';
 
 // Clips are silent and loop. They only load and play while on screen, and
 // wait for a click if the visitor prefers less motion.
-function Clip({ src, poster, alt }) {
+export default function Clip({ src, poster, alt, width = 1440, height = 900 }) {
     const ref = useRef(null);
     const stopped = useRef(false);
     const [playing, setPlaying] = useState(false);
@@ -29,18 +28,8 @@ function Clip({ src, poster, alt }) {
     }
 
     return <div className="clip">
-        <video ref={ref} src={src} poster={poster} aria-label={alt} muted loop playsInline preload="none"
+        <video ref={ref} src={src} poster={poster} width={width} height={height} aria-label={alt} muted loop playsInline preload="none"
             onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
         <button aria-label={(playing ? 'Pause: ' : 'Play: ') + alt} onClick={toggle}><span className={playing ? 'pause' : 'play'} /></button>
     </div>;
-}
-
-export default function Gallery({ path, shots = screenshots[path] }) {
-    if (!shots?.length) return null;
-    return <section className="gallery" aria-label="Screenshots">
-        {shots.map(({ src, alt, caption, poster }) => <figure key={src}>
-            {/\.(mp4|webm)$/.test(src) ? <Clip src={src} poster={poster} alt={alt} /> : <img src={src} alt={alt} loading="lazy" />}
-            {caption && <figcaption>{caption}</figcaption>}
-        </figure>)}
-    </section>;
 }

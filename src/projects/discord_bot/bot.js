@@ -1,39 +1,27 @@
 import React from 'react';
 import ProjectDetail from '../ProjectDetail';
+import BlackjackSample from '../BlackjackSample';
 
 const features = [
     {
-        title: "Moderation",
-        summary: "Moderators can warn, mute, kick or ban members.",
-        detail: "Bhima keeps a record of warnings. Moderators can also look up the last deleted message or check what someone edited.",
-    },
-    {
-        title: "Music",
-        summary: "Ask for a song by name or paste a YouTube link. Bhima plays it in your voice channel.",
-        detail: "Anyone listening can check the queue, skip a track or pause the music.",
-    },
-    {
-        title: "Polls and reminders",
-        summary: "Start a vote in chat or ask Bhima to send you a reminder by DM.",
-        detail: "There's also a translation command for messages in another language.",
-    },
-    {
-        title: "Blackjack",
-        summary: "Several people can play a hand together in the channel.",
-        detail: "Bhima deals the cards and keeps track of bets in virtual chips.",
-    },
-    {
         title: "Texas Hold'em",
-        summary: "Players share a poker table in the channel.",
-        detail: "Bhima sends each player their cards in a private message and runs the betting rounds in chat.",
+        text: 'Bhima deals each player their cards in a private message, then runs the betting in the channel.',
+    },
+    {
+        title: 'Music for the whole call',
+        text: 'Ask for a song by name and it plays in the voice channel. Everyone gets the same buttons to pause, skip and see the queue.',
+    },
+    {
+        title: 'Stock alerts',
+        text: 'It scans the London and New York markets while they are open and posts to a channel when a share matches one of its patterns.',
     },
 ];
 
 export default function Project() {
     return <ProjectDetail
         path="/bot"
-        sectionTitle="What Bhima does"
-        description="I built Bhima so moderators could manage a Discord server from chat. Members can use the same bot to queue songs in a voice channel, run a poll, set a reminder or start a game."
+        action="Play a hand"
+        description="Bhima is a Discord bot for game nights. It deals the cards, keeps track of the bets and plays music, and a whole channel can join the same table."
         features={features}
-    />;
+    ><BlackjackSample /></ProjectDetail>;
 }

@@ -14,13 +14,14 @@ import Login from './login/login';
 import Library from './projects/drishyam/drishyam_site/drishyam_home';
 import Header from './header/header';
 import NotFound from './notfound/NotFound';
-import Gallery from './projects/Gallery';
+import Clip from './projects/Clip';
 import { allProjects } from './content/portfolio';
 
 jest.mock('./common/Chrome', () => () => null);
 jest.mock('./common/BlackHole', () => () => null);
 jest.mock('./common/smoothScroll', () => ({ smoothTo: jest.fn() }));
 const show = (element, path = '/') => render(<MemoryRouter initialEntries={[path]} future={{v7_startTransition:true,v7_relativeSplatPath:true}}>{element}</MemoryRouter>);
+beforeEach(() => { window.matchMedia = jest.fn(() => ({matches:false})); });
 afterEach(cleanup);
 
 function firePointerDown(node, pointerType) {
@@ -36,7 +37,7 @@ test('homepage retains every project destination and navigable section', () => {
         const planet = screen.getByRole('link', {name:project.title + ', ' + project.tag});
         expect(planet).toHaveAttribute('href', project.href);
     }
-    const planet = screen.getByRole('link', {name:'Drishyam, Video library'});
+    const planet = screen.getByRole('link', {name:'Drishyam, Recipe keeper'});
     // The first tap on a touch screen only shows the preview.
     const tap = () => { firePointerDown(planet, 'touch'); return fireEvent.click(planet); };
     expect(tap()).toBe(false);
@@ -61,10 +62,10 @@ test('a saved planet link selects its project without replacing the introduction
     expect(screen.getByText(/The new black hole settles down/)).toBeVisible();
 });
 
-test.each([[Vaultrobe,'Vaultrobe','/vaultrobe'],[Bot,'Bhima','/bot'],[Homelab,'Agni','/homelab'],[Drishyam,'Drishyam','/drishyam'],[Lekhak,'Lekhak','/lekhak'],[Kubera,'Kubera','/kubera'],[Yudhishtra,'Yudhishtra','/yudhishtra'],[Drishti,'Drishti','/drishti']])('%s renders the shared project layout with preserved features', (Page,title,path) => {
+test.each([[Vaultrobe,'Vaultrobe','/vaultrobe'],[Bot,'Bhima','/bot'],[Homelab,'Agni','/homelab'],[Drishyam,'Drishyam','/drishyam'],[Lekhak,'Lekhak','/lekhak'],[Kubera,'Kubera','/kubera'],[Yudhishtra,'Yudhishtra','/yudhishtra'],[Drishti,'Drishti','/drishti']])('%s renders the shared project layout with its best features', (Page,title,path) => {
     show(<Page />, path);
     expect(screen.getByRole('heading',{level:1,name:title})).toBeInTheDocument();
-    expect(document.querySelectorAll('.detail-feature').length).toBeGreaterThanOrEqual(3);
+    expect(document.querySelectorAll('.best article')).toHaveLength(3);
     expect(screen.getByRole('navigation',{name:'Project navigation'})).toBeInTheDocument();
     for (const a of document.querySelectorAll('a')) expect(a.getAttribute('href')).toBeTruthy();
     // There is no video backend in this build, so nothing may lead to its login.
@@ -102,14 +103,7 @@ test('an unknown address explains itself and leads back', () => {
     expect(screen.getByRole('link',{name:'Go to the home page'})).toHaveAttribute('href','/');
 });
 
-test('screenshots appear only for projects that have them', () => {
-    const { container } = show(<Gallery path="/kubera" />);
-    expect(container).toBeEmptyDOMElement();
-    cleanup();
-    show(<Gallery shots={[{src:'budget.webp',alt:'Monthly budget',caption:'August'}]} />);
-    expect(screen.getByRole('img',{name:'Monthly budget'})).toBeInTheDocument();
-    cleanup();
-    window.matchMedia = jest.fn(() => ({matches:false}));
-    show(<Gallery shots={[{src:'search.mp4',alt:'Searching transactions'}]} />);
+test('a clip has its own play button', () => {
+    show(<Clip src="search.mp4" alt="Searching transactions" />);
     expect(screen.getByRole('button',{name:'Play: Searching transactions'})).toBeInTheDocument();
 });

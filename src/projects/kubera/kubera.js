@@ -1,34 +1,29 @@
 import React from 'react';
 import ProjectDetail from '../ProjectDetail';
+import clip from '../../assets/screenshots/kubera.mp4';
+import poster from '../../assets/screenshots/kubera-poster.webp';
 
 const features = [
     {
-        title: "Accounts & transactions",
-        summary: "The account view puts the balance and recent purchases together.",
-        detail: "I can search by merchant, amount, category or date. If I correct a category, Kubera remembers the change.",
+        title: 'Budgets that fill up as I spend',
+        text: "I set a monthly limit for groceries, eating out or anything else. Each bar shows what's left, and turns red when I've gone over.",
     },
     {
-        title: "Spending breakdown",
-        summary: "The charts let me compare spending over one, three or six months.",
-        detail: "I can look at a merchant, tag or category. The first import covers six months of transactions and helps bring recurring payments into view.",
+        title: 'Subscriptions it spots for me',
+        text: 'It picks out the shops that charge me month after month and shows what each one costs on average.',
     },
     {
-        title: "Budgets",
-        summary: "I can set a monthly limit for groceries, transport or another category.",
-        detail: "Regular bills and subscriptions show up alongside other spending. A category's balance can carry over into the next month.",
-    },
-    {
-        title: "Local storage",
-        summary: "An Express server runs on my computer alongside the Electron app.",
-        detail: "Credentials stay on the machine. Transaction history is stored locally using SQL.js.",
+        title: 'Kept on my computer',
+        text: 'The server and the database both run inside the desktop app, so my spending history stays on my machine.',
     },
 ];
 
 export default function Project() {
     return <ProjectDetail
         path="/kubera"
-        sectionTitle="Accounts and budgets"
-        description="Kubera connects to my bank through an open banking API. I use the desktop app to look through transactions and see how much is left in a monthly budget."
+        lead={{ src: clip, poster, alt: 'Spending over three months, then six, broken down by category' }}
+        caption="Recorded in the app with made-up spending. Colours toned to match this site."
+        description="Kubera connects to my Monzo account and shows me where the money goes. I can compare months, dig into one shop and see how much of a budget is left."
         features={features}
     />;
 }

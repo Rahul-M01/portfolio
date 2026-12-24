@@ -1,18 +1,10 @@
-.wear-example {
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    align-items:center;
-    gap:10%;
-    padding-block:clamp(55px,8vw,120px);
-    border-bottom:1px solid var(--border);
+/* Each picture sits above the feature it belongs to. */
+.wardrobe { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(26px,4vw,64px); justify-items:center; align-items:end; height:clamp(480px,54vw,790px); padding:clamp(28px,4vw,56px) clamp(18px,3vw,44px) 0; background:radial-gradient(ellipse 34% 58% at 50% 50%,#6b4a2c59,transparent); }
+.wardrobe img { display:block; min-width:0; }
+.wardrobe-screen { width:min(100%,340px); height:100%; object-fit:cover; object-position:top; border:1px solid #ddba8838; border-bottom:0; border-radius:30px 30px 0 0; }
+.wardrobe-outfit { width:100%; height:calc(100% - clamp(28px,4vw,56px)); align-self:start; object-fit:contain; }
+@media (max-width:740px) {
+    .wardrobe { grid-template-columns:1fr 1fr; gap:22px 14px; height:auto; padding:26px 14px 0; background:radial-gradient(ellipse 60% 34% at 50% 28%,#6b4a2c59,transparent); }
+    .wardrobe-outfit { grid-column:1 / -1; grid-row:1; height:104vw; }
+    .wardrobe-screen { height:88vw; border-radius:20px 20px 0 0; }
 }
-.wear-example h2, .wear-inputs output { font:400 clamp(1.83rem,3.92vw,4rem)/1.06 var(--font-editorial); letter-spacing:-.05em; }
-.wear-example h2 { margin:0 0 18px; }
-.wear-example p { font-size:1.13rem; line-height:1.6; color:#d4d4dd; margin:0; }
-.wear-inputs { display:grid; gap:25px; }
-.wear-inputs label { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
-.wear-inputs input { accent-color:var(--gold); }
-.wear-inputs input[type=number] { width:122px; background:#080d16; color:inherit; border:1px solid #697181; padding:10px; border-radius:6px; }
-.wear-inputs input[type=range] { width:100%; margin:0; }
-.wear-inputs output { color:var(--gold); font-size:clamp(1.83rem,3.04vw,3.04rem); }
-@media (max-width:700px) { .wear-example { grid-template-columns:1fr; gap:30px; } }

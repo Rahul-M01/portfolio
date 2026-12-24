@@ -1,3 +1,4 @@
+/* global globalThis */
 import { link, whenLinked } from './shader';
 
 // Each quad covers one sphere and its atmosphere. Project the surface normal
@@ -220,25 +221,40 @@ export function createRenderer(canvas, invalidate) {
     function load(name, color, detailed) {
         const entry = textures.get(name);
         if (entry?.detailed === detailed) return;
-        if (entry?.image) entry.image.onload = null;
+        entry?.cancel?.();
         const texture = entry?.texture || gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         if (!entry) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
             Uint8Array.from([...color.map(channel => channel*228), 255]));
-        const image = new Image();
-        image.onload = () => {
+        const record = {texture,detailed};
+        textures.set(name,record);
+        const upload = image => {
+            if (textures.get(name) !== record) { image.close?.(); return; }
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-            image.onload = null;
-            textures.get(name).image = null;
+            image.close?.();
+            record.cancel = null;
             gl.generateMipmap(gl.TEXTURE_2D);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             invalidate();
         };
-        image.src = process.env.PUBLIC_URL + '/planets/' + (detailed ? '' : 'small/') + name + '.webp';
-        textures.set(name, { texture, image, detailed });
+        const url = process.env.PUBLIC_URL + '/planets/' + (detailed ? '' : 'small/') + name + '.webp';
+        if (typeof Image === 'undefined') {
+            const controller = new AbortController();
+            record.cancel = () => controller.abort();
+            fetch(new URL(url,globalThis.location.origin),{signal:controller.signal})
+                .then(res => res.blob())
+                .then(blob => createImageBitmap(blob))
+                .then(upload)
+                .catch(() => { /* Keep the previous map if a texture is unavailable. */ });
+        } else {
+            const image = new Image();
+            image.onload = () => upload(image);
+            record.cancel = () => { image.onload = null; };
+            image.src = url;
+        }
     }
     function prepareBelt() {
         if (beltProgram) return;
@@ -264,12 +280,10 @@ export function createRenderer(canvas, invalidate) {
             names.add('earth_clouds');
             names.add('earth_nightmap');
         }
-        // Release large textures when visiting a different close-up.
+        // Swap large textures for small ones when visiting another close-up.
+        // The large one stays until then, since the map shows every planet.
         for (const [name,entry] of textures) {
-            if (!entry.detailed || names.has(name)) continue;
-            if (entry.image) entry.image.onload = null;
-            gl.deleteTexture(entry.texture);
-            textures.delete(name);
+            if (entry.detailed && !names.has(name)) load(name,null,false);
         }
         // Warm the selected close-up while the project preview is visible.
         for (const body of group) load(body.map, body.air, body === focus);
@@ -319,10 +333,11 @@ export function createRenderer(canvas, invalidate) {
             stopWaiting?.();
             belt?.dispose();
             gl.deleteProgram(beltProgram || null);
-            for (const { texture, image } of textures.values()) {
-                if (image) image.onload = null;
+            for (const { texture, cancel } of textures.values()) {
+                cancel?.();
                 gl.deleteTexture(texture);
             }
+            textures.clear();
             gl.deleteBuffer(buffer);
             gl.deleteProgram(program);
         },

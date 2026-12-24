@@ -30,9 +30,9 @@ function Hand({ cards, concealed = false }) {
 }
 
 export default function BlackjackSample() {
-    const [game,setGame] = useState(null);
-    const player = game ? total(game.player) : 0;
-    const dealer = game ? total(game.dealer) : 0;
+    const [game,setGame] = useState(deal);
+    const player = total(game.player);
+    const dealer = total(game.dealer);
     function hit() {
         const cards = [...game.player, game.deck[0]];
         setGame({...game, player:cards, deck:game.deck.slice(1), done:total(cards)>21});
@@ -42,18 +42,16 @@ export default function BlackjackSample() {
         while(total(cards)<17) cards.push(deck.shift());
         setGame({...game,dealer:cards,deck,done:true});
     }
-    let message = 'Play a sample hand against the dealer.';
-    if(game) {
-        if (!game.done) message = 'Your total is ' + player + '. Hit or stand?';
-        else if (player>21) message = 'Bust. The dealer wins.';
-        else if (dealer>21) message = 'The dealer busted with ' + dealer + '. You win.';
-        else if (player>dealer) message = 'You win, ' + player + ' to ' + dealer + '.';
-        else if (dealer===player) message = 'A tie at ' + player + '.';
-        else message = 'Dealer wins, ' + dealer + ' to ' + player + '.';
-    }
+    let message;
+    if (!game.done) message = 'Your total is ' + player + '. Hit or stand?';
+    else if (player>21) message = 'Bust. The dealer wins.';
+    else if (dealer>21) message = 'The dealer busted with ' + dealer + '. You win.';
+    else if (player>dealer) message = 'You win, ' + player + ' to ' + dealer + '.';
+    else if (dealer===player) message = 'A tie at ' + player + '.';
+    else message = 'Dealer wins, ' + dealer + ' to ' + player + '.';
     return <section className="blackjack-sample" aria-label="Interactive blackjack sample">
-        <div><h2>Try blackjack</h2><p aria-live="polite">{message}</p>
-        <div className="sample-controls">{!game || game.done ? <button className="button button-primary" onClick={() => setGame(deal())}>{game ? 'Deal again' : 'Deal a hand'}</button> : <><button className="button button-primary" onClick={hit}>Hit</button><button className="button" onClick={stand}>Stand</button></>}</div></div>
-        {game && <div className="sample-table"><div><span>Dealer</span><Hand cards={game.dealer} concealed={!game.done}/></div><div><span>Your hand</span><Hand cards={game.player}/></div></div>}
+        <div><h2>Play a hand of blackjack</h2><p aria-live="polite">{message}</p>
+        <div className="sample-controls">{game.done ? <button className="button button-primary" onClick={() => setGame(deal())}>Deal again</button> : <><button className="button button-primary" onClick={hit}>Hit</button><button className="button" onClick={stand}>Stand</button></>}</div></div>
+        <div className="sample-table"><div><span>Dealer</span><Hand cards={game.dealer} concealed={!game.done}/></div><div><span>Your hand</span><Hand cards={game.player}/></div></div>
     </section>;
 }

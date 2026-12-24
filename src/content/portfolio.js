@@ -20,7 +20,7 @@ export const services = [
     {
         title: 'Bhima',
         tag: 'Discord bot',
-        desc: "A Discord bot for moderating chats, queuing music in voice channels and running polls and games.",
+        desc: "A Discord bot that deals poker and blackjack and plays music for the whole channel.",
         href: '/bot',
         img: discordLogo,
         mono: 'भ',
@@ -41,13 +41,13 @@ export const services = [
     },
     {
         title: 'Drishyam',
-        tag: 'Video library',
-        desc: "A video library I host at home and watch in my browser.",
+        tag: 'Recipe keeper',
+        desc: "Paste a recipe or a cooking video, and it saves the ingredients and steps.",
         href: '/drishyam',
         img: videoLogo,
         mono: 'दृ',
         hue: '#2ff8ff',
-        stack: ['React', 'FFmpeg', 'Node'],
+        stack: ['Java', 'Spring Boot', 'React', 'yt-dlp', 'Ollama'],
         year: '2024',
     },
 ];
@@ -66,7 +66,7 @@ export const desktopApps = [
     {
         title: 'Kubera',
         tag: 'Finance tracker',
-        desc: "Bank transactions and monthly budgets on my desktop.",
+        desc: "My Monzo spending and budgets in a desktop app.",
         href: '/kubera',
         mono: '₹',
         hue: '#f5c518',
@@ -76,7 +76,7 @@ export const desktopApps = [
     {
         title: 'Yudhishtra',
         tag: 'Code auditor',
-        desc: "A code review tool that reads a local repo with Ollama.",
+        desc: "Scans my code for security problems with a model that runs on my own computer.",
         href: '/yudhishtra',
         mono: 'यु',
         hue: '#6b7bff',
@@ -86,7 +86,7 @@ export const desktopApps = [
     {
         title: 'Drishti',
         tag: 'Project monitor',
-        desc: "Checks my local repositories for uncommitted changes and missing dependencies.",
+        desc: "A live board that turns red when one of my projects breaks.",
         href: '/drishti',
         img: drishtiLogo,
         mono: 'दृ',
@@ -165,9 +165,9 @@ export const groups = [
         projects: [{
             title: 'Vaultrobe',
             tag: 'Outfit planner',
-            desc: "An iPhone app for putting outfits together from clothes you own and keeping track of what you actually wear.",
+            desc: "An iPhone app that puts outfits together from the clothes you own and packs for trips.",
             href: '/vaultrobe',
-            stack: ['React Native', 'Expo', 'TypeScript'],
+            stack: ['React Native', 'TypeScript', 'Swift', 'Metal'],
             year: '2026',
         }],
     },
