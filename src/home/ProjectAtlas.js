@@ -73,11 +73,11 @@ function ProjectMap() {
             <SolarScene selected={selected} paused={paused} hovering={pointing}>
                 {allProjects.map((item,i) => <button className="world" key={item.href}
                     ref={node => { controls.current[i] = node; }}
-                    data-world={item.title} aria-pressed={item === selected} aria-label={'Preview ' + item.title} aria-describedby={'world-label-' + i}
+                    data-world={item.title} aria-pressed={item === selected} aria-label={'Preview ' + item.title}
                     onPointerEnter={e => { if (e.pointerType === 'mouse') setPointing(true); }}
                     onPointerLeave={() => setPointing(false)}
                     onKeyDown={e => move(e,i)} onClick={() => select(item)}>
-                    <span className="world-target" /><span id={'world-label-' + i} className="world-label">{item.tag}</span>
+                    <span className="world-target" /><span className="world-label">{item.title}</span>
                 </button>)}
             </SolarScene>
             <div className="preview-wrap shell" aria-live="polite">
