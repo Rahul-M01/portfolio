@@ -1,19 +1,41 @@
 {
   "files": {
-    "main.css": "/portfolio/static/css/main.65cdb8ba.css",
-    "main.js": "/portfolio/static/js/main.3c0a15fa.js",
-    "static/js/27.e803769c.chunk.js": "/portfolio/static/js/27.e803769c.chunk.js",
+    "main.css": "/portfolio/static/css/main.bd206820.css",
+    "main.js": "/portfolio/static/js/main.7ff59030.js",
+    "static/js/838.720105dd.chunk.js": "/portfolio/static/js/838.720105dd.chunk.js",
+    "static/js/207.bb7f4480.chunk.js": "/portfolio/static/js/207.bb7f4480.chunk.js",
+    "static/js/261.b8a2d03f.chunk.js": "/portfolio/static/js/261.b8a2d03f.chunk.js",
+    "static/js/787.7da95b79.chunk.js": "/portfolio/static/js/787.7da95b79.chunk.js",
     "static/media/drishti.png": "/portfolio/static/media/drishti.5c1a2596a61d90e50d70.png",
+    "static/media/drishti.mp4": "/portfolio/static/media/drishti.c7c41c2b98e918788a30.mp4",
+    "static/media/kubera.mp4": "/portfolio/static/media/kubera.df04b72ebbfd86bca6cf.mp4",
+    "static/media/drishyam.mp4": "/portfolio/static/media/drishyam.81c3b45ce8e8433bb3ea.mp4",
+    "static/media/yudhishtra.mp4": "/portfolio/static/media/yudhishtra.c0e2b357556f5985c78b.mp4",
+    "static/media/lekhak.mp4": "/portfolio/static/media/lekhak.fef2cc183ff18b379e30.mp4",
     "static/media/black-hole-horizon.jpg": "/portfolio/static/media/black-hole-horizon.7615a08e7a003da3ad56.jpg",
+    "static/media/vaultrobe-ar.webp": "/portfolio/static/media/vaultrobe-ar.11c8f440f7a2282c2756.webp",
     "static/media/video.png": "/portfolio/static/media/video.5a41ced7ade8ba652461.png",
     "static/media/discord.png": "/portfolio/static/media/discord.18068f52d65606f255fc.png",
+    "static/media/vaultrobe-packing.webp": "/portfolio/static/media/vaultrobe-packing.1abeba27082f76e09e6d.webp",
+    "static/media/vaultrobe-outfits.webp": "/portfolio/static/media/vaultrobe-outfits.0549d384bf4ac6e765fc.webp",
+    "static/media/yudhishtra-poster.webp": "/portfolio/static/media/yudhishtra-poster.2134dea500597553ca45.webp",
+    "static/media/drishti-poster.webp": "/portfolio/static/media/drishti-poster.450772299a1695e1f519.webp",
     "static/media/homelab.png": "/portfolio/static/media/homelab.150edc4ff62f8207f612.png",
-    "static/media/launch-wide.webp": "/portfolio/static/media/launch-wide.dccb9370335c66f6cc39.webp",
-    "static/media/launch-tall.webp": "/portfolio/static/media/launch-tall.1e8fc8a9f1db7c0a6e81.webp",
-    "index.html": "/portfolio/index.html"
+    "static/media/drishyam-poster.webp": "/portfolio/static/media/drishyam-poster.6f7e17f90efa3a4bfb12.webp",
+    "static/media/kubera-poster.webp": "/portfolio/static/media/kubera-poster.afcc316312fa3c091eaf.webp",
+    "static/media/lekhak-poster.webp": "/portfolio/static/media/lekhak-poster.05c45bc6f2b40192ea4f.webp",
+    "static/media/launch-wide.webp": "/portfolio/static/media/launch-wide.1a5f91d8bd648ec5470b.webp",
+    "static/media/launch-tall.webp": "/portfolio/static/media/launch-tall.d05be61757d808f505a5.webp",
+    "index.html": "/portfolio/index.html",
+    "main.bd206820.css.map": "/portfolio/static/css/main.bd206820.css.map",
+    "main.7ff59030.js.map": "/portfolio/static/js/main.7ff59030.js.map",
+    "838.720105dd.chunk.js.map": "/portfolio/static/js/838.720105dd.chunk.js.map",
+    "207.bb7f4480.chunk.js.map": "/portfolio/static/js/207.bb7f4480.chunk.js.map",
+    "261.b8a2d03f.chunk.js.map": "/portfolio/static/js/261.b8a2d03f.chunk.js.map",
+    "787.7da95b79.chunk.js.map": "/portfolio/static/js/787.7da95b79.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.65cdb8ba.css",
-    "static/js/main.3c0a15fa.js"
+    "static/css/main.bd206820.css",
+    "static/js/main.7ff59030.js"
   ]
 }
