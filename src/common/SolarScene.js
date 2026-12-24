@@ -466,7 +466,7 @@ export default function SolarScene({ project, selected, paused, hovering, childr
                 // Keep the selected planet's detailed texture resident. Replacing
                 // it with a thumbnail here causes a second upload on the click.
                 prepare();
-            } else if (!primed && mode === 'map') cancelPriming = afterLaunch(() => { priming = setTimeout(prime,350); });
+            } else if (!primed && mode === 'map') cancelPriming = afterLaunch(() => { priming = setTimeout(prime,900); });
             primed = true;
             sync();
         }, {rootMargin:mode === 'rise' ? '250px' : '0px'});

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { prepareScenes, setLaunching } from './afterLaunch';
 import './launch-intro.css';
 
+// index.html decides whether this visit gets the opening, paints its first
+// frame and starts the download. It plays once per page load.
 let played = false;
 function shouldPlay() {
-    if (navigator.connection?.saveData || played || window.location.hash || window.scrollY > 40 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-    try { if (sessionStorage.getItem('portfolio-launch-v4')) return false; } catch { /* Private mode. */ }
+    if (played || !window.launchClip) return false;
     setLaunching(true);
     return true;
 }
@@ -19,98 +20,80 @@ export default function LaunchIntro() {
         setLaunching(true);
         const clip = video.current;
         const layer = clip.parentElement;
-        let frame, leave, stalled, ended = false;
-        function end() {
-            if (ended) return;
-            ended = true;
-            played = true;
-            try { sessionStorage.setItem('portfolio-launch-v4','1'); } catch { /* Private mode. */ }
-            setLaunching(false);
-            setVisible(false);
-        }
-        function skip() {
-            if (leave || ended) return;
+        let frame, gone, url, closed = false, left = false;
+        let last = 0, held = 0, stuck = 0, steady = 0, reached = 0, started = false;
+
+        // The only way out: the shot fades to black, then the black clears.
+        function leave() {
+            if (left || closed) return;
+            left = played = true;
+            cancelAnimationFrame(frame);
             layer.classList.add('is-leaving');
-            leave = setTimeout(end,220);
+            setLaunching(false);
+            gone = setTimeout(() => setVisible(false),750);
         }
-        // Follow playback time, so a slow connection can't reveal the home
-        // page while the rocket is still in the picture.
-        function tick() {
-            if (ended) return;
-            if (clip.currentTime > .9) layer.classList.add('is-flying');
-            if (clip.currentTime >= 2.72) {
-                document.documentElement.classList.remove('is-launching');
-                layer.classList.add('is-revealing');
-                return;
-            }
-            frame = requestAnimationFrame(tick);
-        }
-        // Start the decoder and the two live scenes together. Wait for a
-        // painted pad and a few steady frames before starting the video clock.
-        let last = 0, steady = 0, started = false;
-        function start() {
-            if (ended || leave || started) return;
+        function play() {
             started = true;
-            clip.play()?.catch(end);
+            clip.play()?.catch(error => { if (error.name === 'NotAllowedError') leave(); });
         }
-        function warm(now) {
-            if (ended || leave || started) return;
-            if (!last) prepareScenes();
-            steady = now-last < 36 ? steady+1 : 0;
+        // Hold the still until the clip is here and the black hole has drawn its
+        // first frame, so nothing heavy starts while the rocket is moving.
+        // Frames stop in a background tab, so the opening waits for the visitor.
+        function tick(now) {
+            if (last) {
+                const step = now-last;
+                steady = step < 36 ? steady+1 : 0;
+                held += Math.min(100,step);
+                stuck += Math.min(100,step);
+            } else prepareScenes();
             last = now;
-            if (steady >= 4 && clip.readyState === 4) start();
-            else frame = requestAnimationFrame(warm);
+            if (!started) {
+                const settled = steady >= 4 && document.querySelector('.black-hole.is-ready');
+                if (clip.readyState >= 3 && (settled || held > 1500)) play();
+            } else if (clip.currentTime > reached) {
+                reached = clip.currentTime;
+                stuck = 0;
+            } else if (clip.paused && !clip.ended) play();
+            if (reached >= 1.98 || stuck > 4000) leave();
+            else frame = requestAnimationFrame(tick);
         }
-        const attempt = setTimeout(start,1600);
-        const patience = setTimeout(end,2200);
-        const deadline = setTimeout(end,6200);
-        function playing() {
-            clearTimeout(patience);
-            clearTimeout(stalled);
-            cancelAnimationFrame(frame);
-            prepareScenes();
-            frame = requestAnimationFrame(tick);
-        }
-        function waiting() {
-            clearTimeout(stalled);
-            if (clip.currentTime > 0) stalled = setTimeout(skip,420);
-        }
-        clip.addEventListener('playing',playing);
-        clip.addEventListener('error',end);
-        clip.addEventListener('ended',end);
-        clip.addEventListener('waiting',waiting);
+        function key(event) { if (event.key === 'Escape') leave(); }
+        // A nudge of the wheel is not a decision to leave. Scrolling away is.
+        function scroll() { if (window.scrollY > 160) leave(); }
+
+        window.launchClip.then(file => {
+            if (closed) return;
+            if (!file) { leave(); return; }
+            url = URL.createObjectURL(file);
+            clip.src = url;
+        });
         const button = layer.querySelector('button');
-        button.addEventListener('click',skip);
-        const events = ['wheel','touchmove','keydown','pointerdown','resize'];
-        for (const event of events) window.addEventListener(event,skip,{passive:true});
         clip.muted = true;
-        frame = requestAnimationFrame(warm);
+        clip.addEventListener('ended',leave);
+        clip.addEventListener('error',leave);
+        button.addEventListener('click',leave);
+        window.addEventListener('keydown',key);
+        window.addEventListener('scroll',scroll,{passive:true});
+        frame = requestAnimationFrame(tick);
         return () => {
-            ended = true;
-            clip.removeEventListener('playing',playing);
-            clip.removeEventListener('error',end);
-            clip.removeEventListener('ended',end);
-            clip.removeEventListener('waiting',waiting);
-            button.removeEventListener('click',skip);
-            for (const event of events) window.removeEventListener(event,skip);
-            clearTimeout(patience);
-            clearTimeout(deadline);
-            clearTimeout(stalled);
-            clearTimeout(attempt);
-            clearTimeout(leave);
+            closed = true;
+            clip.removeEventListener('ended',leave);
+            clip.removeEventListener('error',leave);
+            button.removeEventListener('click',leave);
+            window.removeEventListener('keydown',key);
+            window.removeEventListener('scroll',scroll);
+            clearTimeout(gone);
             cancelAnimationFrame(frame);
+            if (url) URL.revokeObjectURL(url);
             setLaunching(false);
         };
     }, [visible]);
 
     if (!visible) return null;
-    const shape = window.innerWidth / window.innerHeight < .8 ? 'tall' : 'wide';
     return <>
         <div className="launch-curtain" aria-hidden="true" />
         <div className="launch-intro">
-            <video ref={video} aria-hidden="true" muted playsInline disablePictureInPicture preload="auto"
-                src={process.env.PUBLIC_URL+'/ignition-'+shape+'.mp4'} />
-            <p className="launch-name" aria-hidden="true">Rahul Mahajan</p>
+            <video ref={video} aria-hidden="true" muted playsInline disablePictureInPicture preload="auto" />
             <button className="launch-skip">Skip</button>
         </div>
     </>;

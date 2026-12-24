@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import horizon from '../assets/black-hole-horizon.jpg';
-import { afterLaunch } from './afterLaunch';
+import { behindStill } from './afterLaunch';
 import { animateHole } from './holeRenderer';
 import { holeWorker } from './workers';
 import './black-hole.css';
@@ -56,7 +56,7 @@ export default function BlackHole() {
             fallback();
         }
         function update() {
-            if (visible && !motion.matches) cancel ??= afterLaunch(start);
+            if (visible && !motion.matches) cancel ??= behindStill(start);
             sync();
         }
         const observer = new ResizeObserver(sync);

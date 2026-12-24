@@ -44,15 +44,21 @@
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
     <script>
-        // Paint the launch pad while the application bundle is downloading.
+        // Paint the opening shot and fetch its clip while the application bundle
+        // is downloading. Coming back from another site goes straight to the page.
         (function () {
             if (location.pathname.replace(/\/$/, '') !== '%PUBLIC_URL%' || location.hash || scrollY > 40 ||
                 matchMedia('(prefers-reduced-motion: reduce)').matches ||
                 (navigator.connection && navigator.connection.saveData)) return;
-            try { if (sessionStorage.getItem('portfolio-launch-v4')) return; } catch (e) {}
+            var visit = performance.getEntriesByType('navigation')[0];
+            if (visit && visit.type === 'back_forward') return;
+            var shape = innerWidth / innerHeight < .8 ? 'tall' : 'wide';
+            window.launchClip = fetch('%PUBLIC_URL%/ignition-' + shape + '.mp4')
+                .then(function (file) { return file.ok ? file.blob() : null; })
+                .catch(function () { return null; });
             var pad = document.createElement('div');
-            pad.className = 'is-launching';
-            pad.innerHTML = '<div aria-hidden="true" class="launch-intro"><p class="launch-name">Rahul Mahajan</p></div>';
+            pad.className = 'launch-intro';
+            pad.setAttribute('aria-hidden', 'true');
             document.getElementById('root').appendChild(pad);
         }());
     </script>
