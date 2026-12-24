@@ -2,3 +2,9 @@
 .gallery figure { margin:0; }
 .gallery img { display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:12px; box-shadow:0 24px 70px #0009; }
 .gallery figcaption { margin-top:12px; color:#b4bac5; font-size:.98rem; line-height:1.5; }
+.clip { position:relative; }
+.clip video { display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:12px; box-shadow:0 24px 70px #0009; }
+.clip button { position:absolute; right:14px; bottom:14px; display:grid; place-items:center; width:44px; height:44px; border:1px solid #d1b88957; border-radius:50%; background:#0b0e15b3; color:#f3e4d0; }
+.clip button:hover { background:#2a2620; }
+.clip .pause { width:10px; height:13px; border-inline:3px solid; }
+.clip .play { border:7px solid transparent; border-width:7px 0 7px 11px; border-left-color:currentColor; margin-left:3px; }

@@ -1,5 +1,6 @@
 import React, { useContext, useLayoutEffect, useRef } from 'react';
 import { PlanetJourney, captureText, flyBetween, flyToPlanet } from './planetFlight';
+import { afterLaunch } from './afterLaunch';
 import { createRenderer } from './planetRenderer';
 import './solar.css';
 
@@ -51,14 +52,32 @@ function drawFallback(ctx, { x,y,radius,body,light }) {
     }
 }
 
-function layout(width, height, time, bodies, mode, emphasis) {
+// The planet turns to night as its page scrolls away, and the next one comes
+// up into daylight. `travelled` runs from 0 to 1 over that distance.
+function duskLight(travelled) {
+    const t = travelled*travelled*(3-2*travelled);
+    const light = [-.81+.23*t,.53-.16*t,.25-1.05*t];
+    const length = Math.hypot(...light);
+    return light.map(axis => axis/length);
+}
+function dawnLight(travelled) {
+    const front = -.98+.5*travelled;
+    const side = Math.sqrt(1-front*front);
+    return [side*-.42,side*.907,front];
+}
+
+function layout(width, height, time, bodies, mode, emphasis, travelled) {
     if (mode !== 'map') {
         const body = bodies[0];
         const horizon = mode === 'horizon';
+        if (mode === 'rise') {
+            const radius = Math.max(width*(body.id === 6 ? .3 : .44),height*1.1);
+            return [{ body, x:width*.5, y:radius+height*((body.id ? .25 : .36)+.42*(1-travelled)), radius, light:dawnLight(travelled) }];
+        }
         const radius = horizon ? Math.max(width*.82,height*1.6) :
             Math.min(height*(body.id ? .39 : .323), width*(body.id === 6 ? .214 : .38));
         return [{ body, x:width*.5, y:horizon ? radius+height*.33 : height*.5,
-            radius, light:horizon ? [.14,.28,-.95] : [-.81,.53,.25] }];
+            radius, light:horizon ? [.14,.28,-.95] : duskLight(travelled) }];
     }
     const narrow = width < 640;
     const major = width * (narrow ? .39 : .427);
@@ -244,20 +263,22 @@ function placeLabels(points, buttons, width, height, animate, ctx) {
     }
 }
 
-export default function SolarScene({ project, selected, paused, hovering, children, horizon = false }) {
+export default function SolarScene({ project, selected, paused, hovering, children, horizon = false, rising = false }) {
     const host = useRef(null);
     const journey = useContext(PlanetJourney);
     const local = useRef({});
-    const surface = !horizon && journey ? journey : local.current;
+    // Only the map and the close-up share the canvas that flies between them.
+    const fixed = horizon || rising;
+    const surface = !fixed && journey ? journey : local.current;
     const state = useRef({active:selected?.title, stopped:paused, hovering});
-    const mode = horizon ? 'horizon' : project ? 'portrait' : 'map';
+    const mode = horizon ? 'horizon' : rising ? 'rise' : project ? 'portrait' : 'map';
     const selectedTitle = selected?.title;
     const title = project?.title;
     const sunPortrait = mode === 'portrait' && title === worlds[0].title;
     useLayoutEffect(() => {
         const node = host.current;
         if (!window.ResizeObserver || !window.IntersectionObserver) return undefined;
-        if (title) surface.lastProject = title;
+        if (title && !rising) surface.lastProject = title;
         const background = node.querySelector('.orbit-lines');
         const canvas = surface.canvas ?? document.createElement('canvas');
         surface.canvas = canvas;
@@ -278,18 +299,24 @@ export default function SolarScene({ project, selected, paused, hovering, childr
         let orbitTime = surface.orbitTime || 0, speed = 1, tracksDirty = true;
         surface.time ??= 0;
         let scene;
+        function travelled() {
+            if (motion.matches) return mode === 'rise' ? 1 : 0;
+            const rect = node.getBoundingClientRect();
+            return clamp(mode === 'rise' ? (window.innerHeight-rect.top)/(rect.height*.94)
+                : window.scrollY/Math.max(1,window.scrollY+rect.bottom-90),0,1);
+        }
         // The large map only starts downloading once the scene is on screen.
-        function prepare(closeUp = true) {
+        function prepare() {
             if (surface.renderer === undefined) {
                 surface.renderer = createRenderer(canvas,() => surface.paint?.());
             }
-            surface.renderer?.prepare(bodies,closeUp ? state.current.active : null);
+            surface.renderer?.prepare(bodies,state.current.active);
         }
         function paint(drawBodies = true) {
             if (!visible || !width || !height || document.hidden || surface.flight) return;
             const {time,renderer} = surface;
             ctx.clearRect(0,0,width,height);
-            scene = layout(width,height,orbitTime,bodies,mode,emphasis);
+            scene = layout(width,height,orbitTime,bodies,mode,emphasis,travelled());
             const points = scene.points || scene;
             if (mode === 'map') {
                 if (tracksDirty) {
@@ -304,6 +331,9 @@ export default function SolarScene({ project, selected, paused, hovering, childr
                 if (horizon) {
                     glow(ctx,x+width*.13,height*.39,height*.72,'255,110,31',.85);
                     glow(ctx,x,height*.46,width*.64,'63,120,190',.26);
+                } else if (mode === 'rise') {
+                    const top = Math.max(y-radius,0);
+                    glow(ctx,x-width*.1,top,height*(body.id ? .85 : 1.25),body.rgb,body.id ? .3 : .75);
                 } else if (!body.id && mode === 'map') {
                     glow(ctx,x,y,radius*1.72,'255,145,42',.45+.085*Math.sin(time*1.8));
                 } else if (!body.id) {
@@ -373,7 +403,7 @@ export default function SolarScene({ project, selected, paused, hovering, childr
             if (mode === 'portrait') return {mode,rect,node,point:scene[0],background};
             // Leave a hole for the live globe. Only the surrounding orbits
             // become a backdrop, so the selected planet stays sharp throughout.
-            const focus = state.current.active;
+            const focus = surface.leavingFor || state.current.active;
             const backdrop = document.createElement('canvas');
             backdrop.width = canvas.width;
             backdrop.height = canvas.height;
@@ -406,23 +436,32 @@ export default function SolarScene({ project, selected, paused, hovering, childr
             visible = true;
             prepare();
             paint(false);
-            return between ? flyBetween(surface,from,snapshot(),heading) : flyToPlanet(surface,from,snapshot());
+            const rise = surface.risen?.title === title ? surface.risen : null;
+            return between ? flyBetween(surface,from,snapshot(),heading,rise) : flyToPlanet(surface,from,snapshot());
         }
         // Build the map's shaders and start the texture requests while the
         // introduction is in view. Only animate inside the viewport.
         let primed = false;
+        // Get the map ready before anyone scrolls to it, but not during
+        // the launch: compiling its shaders freezes the page.
+        let priming, cancelPriming;
+        function prime() {
+            if (visible || surface.flight) return;
+            prepare();
+            visible = true;
+            paint();
+            visible = false;
+        }
         const observer = new IntersectionObserver(([entry]) => {
             visible = entry.isIntersecting;
-            if (visible) prepare();
-            if (!primed && mode === 'map' && !visible && !surface.flight) {
-                prepare(false);
-                visible = true;
-                paint();
-                visible = false;
-            }
+            if (visible) {
+                // Keep the selected planet's detailed texture resident. Replacing
+                // it with a thumbnail here causes a second upload on the click.
+                prepare();
+            } else if (!primed && mode === 'map') cancelPriming = afterLaunch(() => { priming = setTimeout(prime,80); });
             primed = true;
             sync();
-        });
+        }, {rootMargin:mode === 'rise' ? '250px' : '0px'});
         const warming = mode === 'portrait' && setTimeout(() => surface.renderer?.warm(worlds),1200);
         function contextLost(event) {
             event.preventDefault();
@@ -439,8 +478,11 @@ export default function SolarScene({ project, selected, paused, hovering, childr
         canvas.addEventListener('webglcontextlost',contextLost);
         canvas.addEventListener('webglcontextrestored',contextRestored);
         const sizes = new ResizeObserver(resize);
+        // Skip the close-up texture for planets the pointer only passes over.
+        let choosing;
         state.current.select = () => {
-            if (visible) prepare();
+            clearTimeout(choosing);
+            choosing = setTimeout(() => { if (visible && !surface.flight) prepare(); },180);
         };
         state.current.sync = sync;
         surface.paint = paint;
@@ -458,6 +500,9 @@ export default function SolarScene({ project, selected, paused, hovering, childr
             const flight = surface.flight;
             cancelAnimationFrame(frame);
             clearTimeout(warming);
+            clearTimeout(choosing);
+            cancelPriming?.();
+            clearTimeout(priming);
             if (mode === 'map') {
                 surface.orbitTime = orbitTime;
                 if (scene) {
@@ -465,13 +510,22 @@ export default function SolarScene({ project, selected, paused, hovering, childr
                     for (const [name,{dx,dy}] of Object.entries(buttons)) surface.captions[name] = {dx,dy};
                 }
             }
+            surface.leavingFor = null;
             surface.paint = null;
             surface.arrive = null;
             surface.resume = null;
             // From the foot of a project page the globe is out of sight, but the
             // next one can still fly in.
             const leaving = scene && (visible || mode === 'portrait');
-            if (!horizon && journey && (leaving || flight) && surface.renderer && !motion.matches) {
+            if (mode === 'rise' && journey && scene && !motion.matches) {
+                const rect = node.getBoundingClientRect();
+                if (rect.top < window.innerHeight && rect.bottom > 0) {
+                    const risen = {title,rect,point:scene[0],text:captureText(node)};
+                    journey.risen = risen;
+                    queueMicrotask(() => { if (journey.risen === risen) journey.risen = null; });
+                }
+            }
+            if (!fixed && journey && (leaving || flight) && surface.renderer && !motion.matches) {
                 const departure = flight ? {...flight.to,progress:flight.progress} : snapshot();
                 if (!flight && visible) {
                     if (mode === 'portrait') departure.still = still();
@@ -492,7 +546,7 @@ export default function SolarScene({ project, selected, paused, hovering, childr
             canvas.removeEventListener('webglcontextrestored',contextRestored);
             sizes.disconnect();
             observer.disconnect();
-            if (horizon || !journey) {
+            if (fixed || !journey) {
                 // Browsers cap live WebGL contexts, so hand this one back now
                 // rather than whenever the canvas is garbage collected.
                 surface.renderer?.dispose();
@@ -503,7 +557,7 @@ export default function SolarScene({ project, selected, paused, hovering, childr
             motion.removeEventListener('change',sync);
             document.removeEventListener('visibilitychange',sync);
         };
-    }, [mode,title,horizon,journey,surface]);
+    }, [mode,title,horizon,rising,fixed,journey,surface]);
 
     useLayoutEffect(() => {
         if (state.current.active !== selectedTitle) {

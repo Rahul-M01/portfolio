@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import horizon from '../assets/black-hole-horizon.jpg';
+import { afterLaunch } from './afterLaunch';
 import { link, whenLinked } from './shader';
 import './black-hole.css';
 
@@ -52,7 +53,7 @@ export default function BlackHole() {
         // out, and a released canvas can never be drawn to again.
         const canvas = document.createElement('canvas');
         ref.current.insertBefore(canvas, ref.current.lastChild);
-        let gl, program, buffer, texture, resolution, time, mobile, imageAspect, stopWaiting;
+        let gl, program, buffer, texture, resolution, time, mobile, imageAspect, stopWaiting, cancel;
         function setUp() {
             gl.useProgram(program);
             buffer = gl.createBuffer();
@@ -128,7 +129,7 @@ export default function BlackHole() {
         observer.observe(canvas);
         const intersection = new IntersectionObserver(([entry]) => {
             visible = entry.isIntersecting;
-            if (visible) start();
+            if (visible) cancel ??= afterLaunch(start);
             if (visible && loaded) setReady(true);
             sync();
         }, {rootMargin:'-125px 0px 0px 0px'});
@@ -141,6 +142,7 @@ export default function BlackHole() {
         return () => {
             disposed = true;
             image.onload = null;
+            cancel?.();
             stopWaiting?.();
             cancelAnimationFrame(raf);
             observer.disconnect();

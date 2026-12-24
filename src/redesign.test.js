@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, createEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Home from './home/home';
 import Vaultrobe from './projects/Vaultrobe';
@@ -19,22 +19,31 @@ import { allProjects } from './content/portfolio';
 
 jest.mock('./common/Chrome', () => () => null);
 jest.mock('./common/BlackHole', () => () => null);
-jest.mock('./common/LaunchIntro', () => () => null);
 jest.mock('./common/smoothScroll', () => ({ smoothTo: jest.fn() }));
 const show = (element, path = '/') => render(<MemoryRouter initialEntries={[path]} future={{v7_startTransition:true,v7_relativeSplatPath:true}}>{element}</MemoryRouter>);
 afterEach(cleanup);
+
+function firePointerDown(node, pointerType) {
+    const event = createEvent.pointerDown(node);
+    Object.defineProperty(event, 'pointerType', {value:pointerType});
+    fireEvent(node, event);
+}
 
 test('homepage retains every project destination and navigable section', () => {
     show(<Home />);
     expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Rahul Mahajan');
     for (const project of allProjects) {
-        expect(screen.getByRole('button', {name:'Preview ' + project.title})).toBeVisible();
+        const planet = screen.getByRole('link', {name:project.title + ', ' + project.tag});
+        expect(planet).toHaveAttribute('href', project.href);
     }
-    fireEvent.click(screen.getByRole('button', {name:'Preview Drishyam'}));
+    const planet = screen.getByRole('link', {name:'Drishyam, Video library'});
+    // The first tap on a touch screen only shows the preview.
+    const tap = () => { firePointerDown(planet, 'touch'); return fireEvent.click(planet); };
+    expect(tap()).toBe(false);
     expect(screen.getByRole('heading', {level:3,name:'Drishyam'})).toBeVisible();
     expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Rahul Mahajan');
     expect(screen.getByRole('link', {name:/Open project/})).toHaveAttribute('href','/drishyam');
-    fireEvent.keyDown(screen.getByRole('button', {name:'Preview Drishyam'}), {key:'ArrowRight'});
+    fireEvent.keyDown(planet, {key:'ArrowRight'});
     expect(screen.getByRole('heading',{level:3,name:'Lekhak'})).toBeVisible();
     fireEvent.click(screen.getByRole('button', {name:'List view'}));
     for (const project of allProjects) {
@@ -99,4 +108,8 @@ test('screenshots appear only for projects that have them', () => {
     cleanup();
     show(<Gallery shots={[{src:'budget.webp',alt:'Monthly budget',caption:'August'}]} />);
     expect(screen.getByRole('img',{name:'Monthly budget'})).toBeInTheDocument();
+    cleanup();
+    window.matchMedia = jest.fn(() => ({matches:false}));
+    show(<Gallery shots={[{src:'search.mp4',alt:'Searching transactions'}]} />);
+    expect(screen.getByRole('button',{name:'Play: Searching transactions'})).toBeInTheDocument();
 });

@@ -38,10 +38,10 @@
     padding:5px 6px;
     text-shadow:0 0 4px #01040a,0 1px 4px #01040a,0 0 14px #01040a,0 0 6px #01040a;
 }
-.world[aria-pressed=true], .world:is(:hover,:focus-visible) { color:#ffcf88; z-index:2; }
-.world[aria-pressed=true] .world-target, .world:is(:hover,:focus-visible) .world-target { border-color:#ffd098b8; box-shadow:0 0 14px #ffc68125; }
+.world[aria-current], .world:is(:hover,:focus-visible) { color:#ffcf88; z-index:2; }
+.world[aria-current] .world-target, .world:is(:hover,:focus-visible) .world-target { border-color:#ffd098b8; box-shadow:0 0 14px #ffc68125; }
 @media (prefers-reduced-motion:no-preference) {
-    .world[aria-pressed=true] .world-target::after {
+    .world[aria-current] .world-target::after {
         content:'';
         position:absolute;
         inset:-1px;

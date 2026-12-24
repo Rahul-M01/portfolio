@@ -49,7 +49,8 @@ const Cosmos = ({ emerging = false }) => {
             const c = document.createElement('canvas');
             c.width = W * DPR;
             c.height = TH * DPR;
-            const g = c.getContext('2d');
+            // Drawn once, in software: thousands of stars would stall the GPU.
+            const g = c.getContext('2d', { willReadFrequently: true });
             g.scale(DPR, DPR);
             return [c, g];
         };
@@ -114,7 +115,7 @@ const Cosmos = ({ emerging = false }) => {
             const c = document.createElement('canvas');
             c.width = W;
             c.height = TH;
-            const g = c.getContext('2d');
+            const g = c.getContext('2d', { willReadFrequently: true });
             const image = g.createImageData(W, TH);
             const out = image.data;
             let noise = 90210;

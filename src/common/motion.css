@@ -16,9 +16,9 @@
         animation:motion-arrive .25s var(--motion-ease);
     }
     .profile-notes summary span { transition:transform .2s var(--motion-ease); }
-    .case-pager a span, .footer-socials a span { transition:translate .2s var(--motion-ease); }
-    .case-pager a:is(:hover,:focus-visible) span, .footer-socials a:is(:hover,:focus-visible) span { translate:3px 0; }
-    .case-pager a:first-child:is(:hover,:focus-visible) span { translate:-3px 0; }
+    .case-back a span, .footer-socials a span { transition:translate .2s var(--motion-ease); }
+    .footer-socials a:is(:hover,:focus-visible) span { translate:3px 0; }
+    .case-back a:is(:hover,:focus-visible) span { translate:-3px 0; }
     .playing-card { animation:deal-card .28s var(--motion-ease) backwards; }
     .playing-card:nth-child(2) { animation-delay:55ms; }
     @keyframes deal-card {
@@ -28,7 +28,7 @@
 
     @supports (animation-timeline: view()) {
         .profile-heading, .profile-text, .profile-notes, .instruments h2,
-        .instrument-row, .detail-feature, .case-pager, .footer-main {
+        .instrument-row, .detail-feature, .case-back, .footer-main {
             animation:scroll-arrival linear both;
             animation-timeline:view();
             animation-range:entry 0% entry 80%;

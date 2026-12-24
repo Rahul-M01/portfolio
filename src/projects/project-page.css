@@ -3,7 +3,19 @@
 .case-mast { justify-content:space-between; border-bottom:1px solid #d6bf993a; padding-bottom:13px; }
 .case-mast i { color:var(--gold); padding:0 7px; }.case-mast a,.case-actions a { text-decoration:none; }
 .case-spread { display:grid; grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr); align-items:center; column-gap:3.3%; padding-block:clamp(16px,2.5vw,44px); }
-.case-lead { z-index:1; }
+.case-lead { z-index:1; position:relative; }
+.case-lead::before {
+    content:'';
+    position:absolute;
+    inset:-32% -18% -32% -34%;
+    background:radial-gradient(ellipse closest-side,#05080ebd,transparent);
+    z-index:-1;
+    pointer-events:none;
+}
+.case-description, .detail-feature p { text-shadow:0 1px 5px #04070c; }
+@media(max-width:740px) {
+    .case-lead::before { inset:-24% -35%; }
+}
 .case-kind { color:#e0bc87; font-size:.96rem; margin:0 0 16px; }
 .case-lead h1 { margin:0; font:400 clamp(2.96rem,5.48vw,6.53rem)/.97 var(--font-editorial); letter-spacing:-.072em; }
 .case-description { font-size:clamp(1rem,1.23vw,1.24rem); line-height:1.6; max-width:46ch; color:#d2d0ca; text-wrap:pretty; margin:23px 0; }
@@ -19,26 +31,42 @@
 .detail-feature h3 { margin:0; }.detail-feature h3 button { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; text-align:left; border:0; padding:0; background:none; color:var(--text); font:400 clamp(1.55rem,2.4vw,2.35rem)/1.1 var(--font-editorial); letter-spacing:-.035em; }
 .detail-feature h3 button span { font:400 1.2rem var(--font-body); color:var(--gold); }
 .detail-feature p { margin:10px 0 0; line-height:1.65; font-size:1.1rem; color:#c0c4cd; max-width:58ch; }.detail-feature div p { color:#abb1bb; }.detail-feature div a { display:inline-block; margin-top:10px; color:var(--gold); }
-.case-pager { display:grid; grid-template-columns:1fr 1fr; gap:16px 32px; border-top:1px solid var(--border); padding:28px 0 44px; }
-.case-pager a { text-decoration:none; display:flex; align-items:center; gap:16px; }.case-pager strong { display:block; font:400 clamp(1.3rem,2.09vw,2.22rem) var(--font-editorial); }.case-pager small { color:var(--muted); }.case-pager span { margin-left:auto; color:var(--gold); }.case-pager a:last-child { grid-column:1/-1; justify-self:center; font-size:.83rem; text-decoration:underline; text-underline-offset:4px; padding:10px; }
-.case-pager a:hover,.case-mast a:hover { color:var(--gold); }
+.case-back a:hover,.case-mast a:hover { color:var(--gold); }
 @media(max-width:740px) {
  .case-spread { grid-template-columns:1fr; gap:22px; padding-block:28px; }.case-description { margin:13px 0 17px; }
 
  .case-features { grid-template-columns:1fr; gap:18px; }.chapter-guide { position:static; }.chapter-guide h2 { max-width:none; }.case-expand-all { margin:4px 0 0; }
  .case-materials { align-items:baseline; gap:14px; }.case-materials > span { white-space:nowrap; }.case-materials ul { gap:4px 12px; }
- .case-pager { gap:12px; }.case-pager a { flex-wrap:wrap; gap:7px; min-width:0; }.case-pager strong { font-size:clamp(1.15rem,5vw,1.6rem); }.case-pager small { font-size:.72rem; }
 }
 
 
 .case-page .case-opening, .case-page .case-content { position:relative; }
 .case-page .case-mast { position:relative; z-index:2; }
 .case-page .case-spread { min-height:min(66svh,800px); }
-.case-page .case-pager a:nth-child(2) { text-align:right; justify-content:flex-end; }
-.case-page .case-pager a:nth-child(2) span { margin-left:0; }
-.case-page .case-pager a:first-child span { order:-1; margin-left:0; }
 @media (max-width:740px) {
     .case-page .case-spread { padding-bottom:0; gap:0; }
     .case-page .case-mast { font-size:.82rem; gap:6px; }
     .case-page .case-actions .button { font-size:.93rem; }
+}
+
+.case-back { display:flex; align-items:center; justify-content:space-between; gap:14px 30px; border-top:1px solid var(--border); padding-block:22px; }
+.case-back a { display:flex; align-items:center; gap:12px; min-height:44px; text-decoration:none; }
+.case-back small { color:var(--muted); font-size:.9rem; }
+.case-back strong { font:400 1.4rem/1.1 var(--font-editorial); }
+.case-back a:last-child { font-size:.95rem; text-decoration:underline; text-underline-offset:5px; text-align:right; }
+.next-project { margin-top:clamp(20px,4vw,70px); text-align:center; }
+.next-project > a { display:block; text-decoration:none; }
+.next-project > a > * { display:block; }
+.next-project small, .next-project > a > span { color:var(--gold); font-size:.96rem; }
+.next-project strong { margin:12px 0 14px; font:400 clamp(2.96rem,5.48vw,6.53rem)/.97 var(--font-editorial); letter-spacing:-.06em; transition:color .25s; }
+.next-project > a > span { color:#c1c4cc; }
+.next-project > a:hover strong { color:#ffd9a0; }
+.next-project > a:focus-visible { outline-offset:-8px; }
+.solar-rise { height:clamp(230px,31vw,540px); margin-top:-1vw; mask-image:linear-gradient(transparent,#000 24%,#000 80%,transparent); }
+/* Darken the planet before it fades, or the sky shows through it. */
+.solar-rise::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 75% 62% at 50% 104%,#060609 12%,#060609d9 42%,transparent); }
+@media (max-width:740px) {
+    .case-back small { position:absolute; clip-path:inset(50%); }
+    .case-back strong { font-size:1.2rem; }
+    .solar-rise { height:62vw; margin-top:0; }
 }

@@ -5,15 +5,16 @@ import { PlanetJourney } from '../common/planetFlight';
 import Chrome from '../common/Chrome';
 import Header from '../header/header';
 import LaunchIntro from '../common/LaunchIntro';
+import { flyToMap } from '../home/flyToMap';
 import { jumpTo, smoothTo } from '../common/smoothScroll';
 
 export default function LayoutWithTracker() {
     const { pathname, hash, key, state } = useLocation();
     const navigation = useNavigationType();
     const previousPath = useRef(pathname);
-    const initialKey = useRef(key);
     const positions = useRef(new Map());
     const journey = useRef({});
+    const initialKey = useRef(key);
     usePageTracker();
 
     useLayoutEffect(() => {
@@ -41,18 +42,18 @@ export default function LayoutWithTracker() {
 
         const mapLink = /^#(preview-.+|apps|mobile|experiments|services|selected-work)$/.test(hash);
         const target = hash && document.getElementById(mapLink ? 'work' : hash.slice(1));
-        const choosing = !changedPage && navigation === 'REPLACE' && state?.choosingPlanet;
         const saved = navigation === 'POP' ? positions.current.get(key) : undefined;
         if (saved !== undefined) {
             jumpTo(saved);
-        } else if (target && !choosing) {
-            const header = document.querySelector('.site-header');
-            smoothTo(target, { offset: -(header.offsetHeight + 18), immediate: changedPage || navigation === 'POP' });
-        } else if (!choosing && (changedPage || navigation !== 'POP')) {
+        } else if (target) {
+            const offset = -(document.querySelector('.site-header').offsetHeight + 18);
+            const jump = changedPage || navigation === 'POP';
+            if (jump || target.id !== 'work' || !flyToMap(target, offset)) smoothTo(target, { offset, immediate: jump });
+        } else if (changedPage || navigation !== 'POP') {
             jumpTo(0);
         }
 
-        if (changedPage || (target && !choosing)) {
+        if (changedPage || target) {
             const focusTarget = target || main;
             focusTarget.tabIndex = -1;
             focusTarget.focus({ preventScroll: true });
@@ -74,9 +75,9 @@ export default function LayoutWithTracker() {
     }, [key, pathname, hash, navigation, state]);
 
     return <PlanetJourney.Provider value={journey.current}>
+        {pathname === '/' && key === initialKey.current && <LaunchIntro />}
         <Chrome emergingStars={pathname === '/'} />
         <Header />
-        {pathname === '/' && key === initialKey.current && <LaunchIntro />}
         <Outlet />
     </PlanetJourney.Provider>;
 }

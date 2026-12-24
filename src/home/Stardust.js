@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { afterLaunch } from '../common/afterLaunch';
 
 const clamp = n => Math.max(0, Math.min(1,n));
 const smooth = n => n*n*(3-2*n);
@@ -14,7 +15,8 @@ export default function Stardust() {
         if (!map || !hero || !window.ResizeObserver || !window.IntersectionObserver) return;
         const still = window.matchMedia('(prefers-reduced-motion: reduce)');
         const [dust, sparks] = layer.children;
-        const g = dust.getContext('2d');
+        // Drawn once, in software: thousands of grains would stall the GPU.
+        const g = dust.getContext('2d',{willReadFrequently:true});
         const light = sparks.getContext('2d');
         let width, height, top, end, frame, visible = false, elapsed = 0, last = 0;
         let grains = [], ready = false;
@@ -86,7 +88,11 @@ export default function Stardust() {
             const scroll = window.scrollY;
             const p = clamp(scroll/Math.max(1,Math.min(hero.offsetHeight-90,end-window.innerHeight*.55)));
             const fade = 1-smooth(clamp((p-.54)/.42));
-            if (fade && !ready) seedStream();
+            if (fade && !ready) {
+                if (p <= .005 && !settled) return;
+                seedStream();
+                layer.animate?.([{opacity:0},{}],500);
+            }
             layer.style.opacity = fade*(.2+.78*smooth(clamp(p*3.1)));
             if (still.matches) return;
             map.style.setProperty('--approach',1-smooth(clamp((p-.25)/.69)));
@@ -120,6 +126,8 @@ export default function Stardust() {
             }
             update();
         }
+        let settled = false;
+        const cancel = afterLaunch(() => { settled = true; update(); });
         const observer = new IntersectionObserver(([entry]) => {
             visible = entry.isIntersecting;
             sync();
@@ -132,6 +140,7 @@ export default function Stardust() {
         still.addEventListener('change',sync);
         document.addEventListener('visibilitychange',sync);
         return () => {
+            cancel();
             observer.disconnect();
             sizes.disconnect();
             cancelAnimationFrame(frame);

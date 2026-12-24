@@ -66,14 +66,19 @@ export default function ProjectDetail({ path, description, features, sectionTitl
                     })}</div>
                 </section>
                 {path === '/bot' && <BlackjackSample />}
-                <nav className="case-pager" aria-label="Project navigation">
-                    {[previous,next].map((related,i) => <ProjectLink project={related} heading={i ? 1 : -1} key={related.href}>
-                        <div><small>{i ? 'Next project' : 'Previous project'}</small><strong>{related.title}</strong></div>
-                        <span aria-hidden="true">{i ? '→' : '←'}</span>
-                    </ProjectLink>)}
-                    <Link to={'/#' + project.groupId}>Back to all projects</Link>
-                </nav>
             </div>
+            <nav className="case-pager" aria-label="Project navigation">
+                <div className="case-back shell">
+                    <ProjectLink project={previous} heading={-1}><span aria-hidden="true">←</span> <small>Previous project</small> <strong>{previous.title}</strong></ProjectLink>
+                    <Link to={'/#' + project.groupId}>Back to all projects</Link>
+                </div>
+                <div className="next-project">
+                    <ProjectLink project={next} heading={1}>
+                        <small>Next project</small> <strong>{next.title}</strong> <span>{next.tag}</span>
+                        <SolarScene rising project={next} />
+                    </ProjectLink>
+                </div>
+            </nav>
         </main><Footer compact />
     </div>;
 }

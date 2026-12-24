@@ -30,11 +30,13 @@ function copyLayer(node) {
 }
 
 export function captureText(node) {
-    const section = node.closest('.project-system, .case-opening');
+    const section = node.closest('.project-system, .case-opening, .next-project');
     if (!section) return null;
     const {top,left,width} = section.getBoundingClientRect();
     const text = copyLayer(section);
     text.querySelector('.solar-scene').replaceChildren();
+    // The heading takes its type from the page it was on.
+    if (section.closest('.home-universe')) text.classList.add('home-universe');
     Object.assign(text.style,{position:'absolute',left:left+'px',top:top+'px',width:width+'px'});
     return text;
 }
@@ -124,8 +126,9 @@ function carryHaze(portrait) {
 }
 
 // Fly from one project's planet to another's. `heading` is 1 for the next
-// project and -1 for the previous one.
-export function flyBetween(surface, from, to, heading) {
+// project and -1 for the previous one. If the next planet had already come
+// up at the foot of the page, start from there instead of off to the side.
+export function flyBetween(surface, from, to, heading, rise) {
     const {canvas,renderer} = surface;
     const {rect,point} = to;
     const overlay = makeOverlay(true);
@@ -135,6 +138,11 @@ export function flyBetween(surface, from, to, heading) {
     const place = (box,x,y,scale) => 'translate3d('+(box.left+x)+'px,'+(box.top+y)+'px,0) scale('+scale+')';
     const frames = Array.from({length:41}, (_,i) => i/40);
 
+    if (rise?.text) {
+        overlay.append(rise.text);
+        rise.text.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 -40px'}],
+            {duration:length*.3,fill:'both',easing:'ease-out'});
+    }
     if (from.text) {
         overlay.append(from.text);
         from.text.querySelector('.case-spread')?.style.setProperty('visibility','visible');
@@ -160,11 +168,20 @@ export function flyBetween(surface, from, to, heading) {
     const haze = carryHaze(to);
     haze.classList.add('flight-past');
     const approach = frames.map(t => {
+        if (rise) {
+            const e = smooth(t);
+            const scale = Math.pow(rise.point.radius/point.radius,1-e);
+            const startX = rise.rect.left+rise.point.x-rect.left-point.x;
+            const startY = rise.rect.top+rise.point.y-rect.top-point.y;
+            // Keep the lit edge in view: move with the size, not ahead of it.
+            const left = (scale-1)/(rise.point.radius/point.radius-1 || 1);
+            return {t,transform:place(rect,startX*left,startY*left,scale)};
+        }
         const e = 1-Math.pow(1-t,3.1);
         const drift = 1-e;
         return {t,transform:place(rect,heading*span*.62*drift,64*Math.sin(drift*2.4),.13+.87*Math.pow(e,1.55))};
     });
-    const clock = disc.animate(approach.map(({t,transform}) => ({transform,opacity:smooth(Math.min(1,t*4.5))})),timing);
+    const clock = disc.animate(approach.map(({t,transform}) => ({transform,opacity:rise ? 1 : smooth(Math.min(1,t*4.5))})),timing);
     haze.animate(approach.map(({t,transform}) => ({transform,opacity:smooth(t)})),timing);
     overlay.append(haze,disc);
     document.body.append(overlay);
@@ -185,7 +202,12 @@ export function flyBetween(surface, from, to, heading) {
         overlay,to,length,clock,animations:[arrival,stars],
         progress:() => 1,
         render() {
-            const turn = heading*1.5*(1-smooth(Math.min(1,(clock.currentTime || 0)/length)));
+            const t = smooth(Math.min(1,(clock.currentTime || 0)/length));
+            if (rise) {
+                renderer.draw([{...point,light:lightAt(rise.point.light,point.light,t)}],rect.width,rect.height,surface.time);
+                return;
+            }
+            const turn = heading*1.5*(1-t);
             const cos = Math.cos(turn), sin = Math.sin(turn);
             renderer.draw([{...point,light:[sideX*cos-front*sin,sideY,sideX*sin+front*cos]}],rect.width,rect.height,surface.time);
         },
