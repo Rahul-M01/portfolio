@@ -12,16 +12,16 @@ export default function Home() {
         <main tabIndex={-1} id="main-content">
             <ProjectAtlas />
             <section className="profile-spread shell" id="about" aria-labelledby="about-heading">
-                <div className="profile-heading"><h2 id="about-heading">About <em>me.</em></h2></div>
+                <div className="profile-heading"><h2 id="about-heading">About me</h2></div>
                 <div className="profile-text">
                     <p>{identity.blurb}</p>
-                    <p>I’ve since finished my MSc thesis in Data Intensive Astrophysics at Cardiff. I spent most of it training neural networks on simulated black hole mergers.</p>
+                    <p>I've since finished my MSc thesis in Data Intensive Astrophysics at Cardiff. I spent most of it training neural networks on simulated black hole mergers.</p>
                 </div>
             </section>
             <section id="research" className="research" aria-labelledby="research-heading">
                 <div className="shell research-intro">
                     <p className="research-label">MSc research</p>
-                    <h2 id="research-heading">Weighing two <em>black holes.</em></h2>
+                    <h2 id="research-heading">Weighing two black holes</h2>
                     <p>{identity.study}</p>
                 </div>
                 <Waveform />
@@ -38,7 +38,7 @@ export default function Home() {
                 </div>
             </section>
             <section className="instruments shell" id="skills" aria-labelledby="skills-heading">
-                <h2 id="skills-heading">What I <em>use.</em></h2>
+                <h2 id="skills-heading">What I use</h2>
                 <div>{skillGroups.map(group => <div className="instrument-row" key={group.label}><h3>{group.label}</h3>
                     <ul>{group.items.map(item => <li key={item}>{item}</li>)}</ul></div>)}</div>
             </section>

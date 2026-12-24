@@ -16,11 +16,11 @@ const features = [
     {
         title: 'Packing for a trip',
         summary: 'I plan what to wear each day and tick off the clothes as they go in the bag.',
-        detail: 'I can see which pieces I’ll wear more than once and check the packing list before I leave.',
+        detail: 'I can see which pieces I\'ll wear more than once and check the packing list before I leave.',
     },
     {
         title: 'Tracking what gets worn',
-        summary: 'The app keeps the price I paid alongside the number of times I’ve worn each piece.',
+        summary: 'The app keeps the price I paid alongside the number of times I\'ve worn each piece.',
         detail: 'I can also check estimated resale values and compare prices before deciding what to sell.',
     },
 ];
@@ -29,8 +29,8 @@ export default function Vaultrobe() {
     const [price, setPrice] = useState('90');
     const [wears, setWears] = useState(30);
     const valid = price !== '' && Number(price) >= 0 && Number(price) <= 100000;
-    return <ProjectDetail path="/vaultrobe" sectionTitle="Inside the wardrobe"
-        description="I built Vaultrobe to keep track of the clothes I own. I can photograph a jacket, try it alongside different pieces in my wardrobe and save the outfits I’d wear again."
+    return <ProjectDetail path="/vaultrobe" sectionTitle="How I use it"
+        description="I built Vaultrobe to keep track of the clothes I own. I can photograph a jacket, try it alongside different pieces in my wardrobe and save the outfits I'd wear again."
         features={features}>
         <section className="wear-example" id="wear" aria-labelledby="wear-heading">
             <div><h2 id="wear-heading">Cost per wear</h2>

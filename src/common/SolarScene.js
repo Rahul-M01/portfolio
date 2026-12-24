@@ -1,5 +1,5 @@
 import React, { useContext, useLayoutEffect, useRef } from 'react';
-import { PlanetJourney, captureText, flyToPlanet } from './planetFlight';
+import { PlanetJourney, captureText, flyBetween, flyToPlanet } from './planetFlight';
 import { createRenderer } from './planetRenderer';
 import './solar.css';
 
@@ -142,7 +142,7 @@ function drawTrails(ctx, system, width, height) {
     ctx.restore();
 }
 
-// Tiny satellites cross the lit face or disappear behind their parent planet.
+// Moons pass in front of or behind their planet.
 const moons = [
     { parent:3, distance:1.78, size:.15, rate:.46, phase:.25 },
     { parent:5, distance:1.32, size:.068, rate:.58, phase:2.8 },
@@ -278,11 +278,12 @@ export default function SolarScene({ project, selected, paused, hovering, childr
         let orbitTime = surface.orbitTime || 0, speed = 1, tracksDirty = true;
         surface.time ??= 0;
         let scene;
-        function prepare() {
+        // The large map only starts downloading once the scene is on screen.
+        function prepare(closeUp = true) {
             if (surface.renderer === undefined) {
                 surface.renderer = createRenderer(canvas,() => surface.paint?.());
             }
-            surface.renderer?.prepare(bodies,state.current.active);
+            surface.renderer?.prepare(bodies,closeUp ? state.current.active : null);
         }
         function paint(drawBodies = true) {
             if (!visible || !width || !height || document.hidden || surface.flight) return;
@@ -328,7 +329,7 @@ export default function SolarScene({ project, selected, paused, hovering, childr
             const dt = clamp((now-last)/1000,0,.065);
             last = now;
             surface.time += dt;
-            // Park the orbit under the pointer while clouds and sunlight keep moving.
+            // Stop the orbits while a planet is hovered.
             const target = state.current.hovering ? 0 : 1;
             speed += (target-speed)*(1-Math.exp(-dt*(target ? 5 : 18)));
             if (speed < .001) speed = 0;
@@ -384,22 +385,45 @@ export default function SolarScene({ project, selected, paused, hovering, childr
             copy.drawImage(canvas,0,0);
             return {mode,rect,node,points:scene.points,backdrop,focus};
         }
-        function arrive(from) {
-            if (!from || from.mode === mode || motion.matches || !surface.renderer) return false;
+        // Copy of the current planet. The live canvas is needed for the next one.
+        function still() {
+            const copy = document.createElement('canvas');
+            copy.width = canvas.width;
+            copy.height = canvas.height;
+            const pen = copy.getContext('2d');
+            pen.drawImage(background,0,0);
+            surface.renderer.draw(scene,width,height,surface.time);
+            pen.drawImage(canvas,0,0);
+            return copy;
+        }
+        function arrive(from, heading = 1) {
+            const between = mode === 'portrait' && from?.mode === mode && from.point.body.title !== title;
+            if (!from || (from.mode === mode && !between) || motion.matches || !surface.renderer) return false;
             const rect = node.getBoundingClientRect();
             if (rect.bottom <= 0 || rect.top >= window.innerHeight) return false;
-            if (mode === 'portrait' && from.focus !== title) return false;
+            if (mode === 'portrait' && !between && from.focus !== title) return false;
             if (mode === 'map' && from.point.body.title !== state.current.active) return false;
             visible = true;
             prepare();
             paint(false);
-            return flyToPlanet(surface,from,snapshot());
+            return between ? flyBetween(surface,from,snapshot(),heading) : flyToPlanet(surface,from,snapshot());
         }
+        // Build the map's shaders and start the texture requests while the
+        // introduction is in view. Only animate inside the viewport.
+        let primed = false;
         const observer = new IntersectionObserver(([entry]) => {
             visible = entry.isIntersecting;
             if (visible) prepare();
+            if (!primed && mode === 'map' && !visible && !surface.flight) {
+                prepare(false);
+                visible = true;
+                paint();
+                visible = false;
+            }
+            primed = true;
             sync();
         });
+        const warming = mode === 'portrait' && setTimeout(() => surface.renderer?.warm(worlds),1200);
         function contextLost(event) {
             event.preventDefault();
             surface.renderer?.dispose();
@@ -433,6 +457,7 @@ export default function SolarScene({ project, selected, paused, hovering, childr
         return () => {
             const flight = surface.flight;
             cancelAnimationFrame(frame);
+            clearTimeout(warming);
             if (mode === 'map') {
                 surface.orbitTime = orbitTime;
                 if (scene) {
@@ -443,9 +468,15 @@ export default function SolarScene({ project, selected, paused, hovering, childr
             surface.paint = null;
             surface.arrive = null;
             surface.resume = null;
-            if (!horizon && journey && (scene || flight) && surface.renderer && !motion.matches) {
+            // From the foot of a project page the globe is out of sight, but the
+            // next one can still fly in.
+            const leaving = scene && (visible || mode === 'portrait');
+            if (!horizon && journey && (leaving || flight) && surface.renderer && !motion.matches) {
                 const departure = flight ? {...flight.to,progress:flight.progress} : snapshot();
-                if (!flight) departure.text = captureText(node);
+                if (!flight && visible) {
+                    if (mode === 'portrait') departure.still = still();
+                    departure.text = captureText(node);
+                }
                 surface.departure = departure;
                 // Only a scene mounted in this same navigation may claim it.
                 queueMicrotask(() => {
@@ -462,8 +493,12 @@ export default function SolarScene({ project, selected, paused, hovering, childr
             sizes.disconnect();
             observer.disconnect();
             if (horizon || !journey) {
+                // Browsers cap live WebGL contexts, so hand this one back now
+                // rather than whenever the canvas is garbage collected.
                 surface.renderer?.dispose();
                 surface.renderer = undefined;
+                surface.canvas = undefined;
+                canvas.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
             }
             motion.removeEventListener('change',sync);
             document.removeEventListener('visibilitychange',sync);

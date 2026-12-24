@@ -5,12 +5,13 @@ import { allProjects } from '../content/portfolio';
 import SolarScene from '../common/SolarScene';
 import LINKS from '../config/links';
 import BlackjackSample from './BlackjackSample';
+import Gallery from './Gallery';
 import './project-page.css';
 
-function ProjectLink({ project, children }) {
+function ProjectLink({ project, heading, children }) {
     return project.external
         ? <a href={project.href} target="_blank" rel="noreferrer">{children}</a>
-        : <Link viewTransition to={project.href}>{children}</Link>;
+        : <Link state={{ heading }} to={project.href}>{children}</Link>;
 }
 
 export default function ProjectDetail({ path, description, features, sectionTitle, children }) {
@@ -36,8 +37,8 @@ export default function ProjectDetail({ path, description, features, sectionTitl
                             {path === '/vaultrobe' && <a className="button button-primary" href="#wear">Try the cost calculator ↓</a>}
                             {links.download && <a className="button button-primary" href={links.download} target="_blank" rel="noreferrer">Download for desktop</a>}
                             {links.invite && <a className="button button-primary" href={links.invite} target="_blank" rel="noreferrer">Add to Discord</a>}
-                            {path === '/drishyam' && <Link viewTransition className="button button-primary" to="/drishyam_home">Open Drishyam</Link>}
-                            {path === '/homelab' && <a className="button button-primary" href="#features">Explore the services ↓</a>}
+                            {links.open && <Link viewTransition className="button button-primary" to={links.open}>Open {project.title}</Link>}
+                            {path === '/homelab' && <a className="button button-primary" href="#features">See the services ↓</a>}
                             {links.repo && <a className="text-link" href={links.repo} target="_blank" rel="noreferrer">Source on GitHub ↗</a>}
                         </div>
                     </div>
@@ -46,6 +47,7 @@ export default function ProjectDetail({ path, description, features, sectionTitl
                 <div className="case-materials shell"><span>Built with</span><ul>{project.stack.map(item => <li key={item}>{item}</li>)}</ul></div>
             </header>
             <div className="shell case-content">
+                <Gallery path={path} />
                 {children}
                 <section className="case-features" id="features" aria-labelledby="features-title">
                     <aside className="chapter-guide"><h2 id="features-title">{sectionTitle}</h2>
@@ -65,7 +67,7 @@ export default function ProjectDetail({ path, description, features, sectionTitl
                 </section>
                 {path === '/bot' && <BlackjackSample />}
                 <nav className="case-pager" aria-label="Project navigation">
-                    {[previous,next].map((related,i) => <ProjectLink project={related} key={related.href}>
+                    {[previous,next].map((related,i) => <ProjectLink project={related} heading={i ? 1 : -1} key={related.href}>
                         <div><small>{i ? 'Next project' : 'Previous project'}</small><strong>{related.title}</strong></div>
                         <span aria-hidden="true">{i ? '→' : '←'}</span>
                     </ProjectLink>)}

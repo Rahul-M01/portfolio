@@ -9,11 +9,10 @@
 .atlas .black-hole { inset:0; height:100%; z-index:-1; mask-image:linear-gradient(#000 66%,transparent 100%); }
 .atlas .black-hole-shade { background:linear-gradient(90deg,#05070ae8 0%,#05070a7a 28%,transparent 57%); }
 .atlas-identity h1 {
-    font:400 clamp(5.6rem,9.9vw,11rem)/.89 var(--font-editorial);
+    font:400 clamp(4.87rem,8.61vw,9.57rem)/.89 var(--font-editorial);
     letter-spacing:-.068em;
     margin:0 0 32px -.045em;
 }
-.atlas-identity h1 span { color:#f1bd7c; }
 .atlas-kicker { color:#e8dcce; margin:0 0 29px; font-size:clamp(.94rem,1.14vw,1.25rem); }
 .atlas-kicker span { color:#e5aa6a; padding:0 8px; }
 .atlas-description { font-size:clamp(1.08rem,1.44vw,1.45rem); line-height:1.5; max-width:29ch; margin:0 0 30px; text-wrap:pretty; }
@@ -70,7 +69,7 @@
     border-top:1px solid var(--border);
     text-decoration:none;
 }
-.project-index strong,.project-preview h3 { font:400 clamp(1.9rem,3vw,3.55rem)/1.1 var(--font-editorial); letter-spacing:-.045em; margin:0; }
+.project-index strong,.project-preview h3 { font:400 clamp(1.65rem,2.61vw,3.09rem)/1.1 var(--font-editorial); letter-spacing:-.045em; margin:0; }
 .project-index a:hover,.project-index i,.project-preview small { color:var(--gold); }
 .project-index small { color:var(--muted); font-size:.95rem; }
 .project-index i { font-style:normal; text-align:right; }
@@ -92,15 +91,14 @@
     .atlas { min-height:clamp(650px,94svh,870px); align-items:flex-start; padding-block:clamp(108px,16svh,165px) 0; }
     .atlas .black-hole { top:auto; height:68%; mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent); }
     .atlas .black-hole-shade { background:linear-gradient(180deg,#05080e,transparent 48%); }
-    .atlas-identity h1 { font-size:clamp(3.15rem,12.3vw,5.3rem); margin-bottom:20px; }
+    .atlas-identity h1 { font-size:clamp(2.74rem,10.7vw,4.61rem); margin-bottom:20px; }
     .atlas-identity h1 br { display:none; }
-    .atlas-identity h1 em { margin-left:.18em; }
     .atlas-kicker { margin-bottom:18px; font-size:.94rem; }
     .atlas-description { margin-bottom:17px; }
     .atlas .explore-action { padding:0; background:none; color:#ffd699; }
     .system-head { align-items:start; position:relative; padding-bottom:34px; }
     .system-head p { position:absolute; bottom:0; font-size:.87rem; }
-    .system-head h2 { font-size:clamp(2.1rem,6.6vw,3.45rem); }
+    .system-head h2 { font-size:clamp(1.83rem,5.74vw,3rem); }
     .map-controls { gap:6px; }
     .map-controls button { font-size:.8rem; gap:6px; height:39px; }
     .pause-orbits { width:39px; }
@@ -118,16 +116,37 @@
 @media (prefers-reduced-motion:reduce) { .pause-orbits { display:none !important; } }
 @media (min-width:701px) and (max-height:820px) {
     .project-system { padding-top:16px; }
-    .home-universe .system-head h2 { font-size:clamp(3.1rem,7.6svh,4.3rem); }
+    .home-universe .system-head h2 { font-size:clamp(2.7rem,6.61svh,3.74rem); }
     .system-head p { margin-top:10px; }
     .project-preview { min-height:115px; padding-block:17px; }
     .solar-map { height:clamp(305px,calc(100svh - 335px),490px); }
 }
 @media (max-width:700px) {
-    .atlas-identity h1 em { margin-left:.24em; }
     .project-preview { padding-block:15px; }
 }
 @media (max-width:360px) {
     .home-universe .system-head h2 { font-size:1.62rem; }
     .system-head { gap:5px; }
+}
+
+
+/* The same soft radial light is painted on entry and in the close-up.
+   This keeps the first gradient pipeline setup out of the camera move. */
+.atlas { background:radial-gradient(ellipse 53% 29% at 65% 71%,#a0441c26,transparent); }
+.project-system { background:radial-gradient(ellipse 46% 47% at 50% 50%,#8c381422,transparent); }
+.stardust {
+    opacity:0;
+    position:absolute;
+    inset-inline:0;
+    pointer-events:none;
+    z-index:-1;
+    mask-image:linear-gradient(transparent 1%,black 19%,black 58%,transparent 98%);
+}
+.stardust canvas { position:absolute; inset:0; width:100%; height:100%; }
+@media (prefers-reduced-motion:no-preference) {
+    .solar-map .orbit-tracks { opacity:calc(1 - var(--approach,0)*.84); }
+    .solar-map .orbit-lines { opacity:calc(1 - var(--approach,0)*.72); }
+    .solar-map .world { opacity:calc(1 - var(--approach,0)*.96); }
+    .solar-map .solar-bodies { opacity:calc(1 - var(--approach,0)*.24); }
+    .solar-map:focus-within .world { opacity:1; }
 }

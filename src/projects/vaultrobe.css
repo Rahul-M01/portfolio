@@ -6,7 +6,7 @@
     padding-block:clamp(55px,8vw,120px);
     border-bottom:1px solid var(--border);
 }
-.wear-example h2, .wear-inputs output { font:400 clamp(2.1rem,4.5vw,4.6rem)/1.06 var(--font-editorial); letter-spacing:-.05em; }
+.wear-example h2, .wear-inputs output { font:400 clamp(1.83rem,3.92vw,4rem)/1.06 var(--font-editorial); letter-spacing:-.05em; }
 .wear-example h2 { margin:0 0 18px; }
 .wear-example p { font-size:1.13rem; line-height:1.6; color:#d4d4dd; margin:0; }
 .wear-inputs { display:grid; gap:25px; }
@@ -14,5 +14,5 @@
 .wear-inputs input { accent-color:var(--gold); }
 .wear-inputs input[type=number] { width:122px; background:#080d16; color:inherit; border:1px solid #697181; padding:10px; border-radius:6px; }
 .wear-inputs input[type=range] { width:100%; margin:0; }
-.wear-inputs output { color:var(--gold); font-size:clamp(2.1rem,3.5vw,3.5rem); }
+.wear-inputs output { color:var(--gold); font-size:clamp(1.83rem,3.04vw,3.04rem); }
 @media (max-width:700px) { .wear-example { grid-template-columns:1fr; gap:30px; } }

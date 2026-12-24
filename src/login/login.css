@@ -11,4 +11,4 @@
 .dh-notice { color: #b4cba6; font-size: .88rem; }
 @media(max-width:650px) { .utility-main { padding-top: 110px; padding-bottom: 65px; } .login-card { padding: 26px; } }
 .login-card { max-width:520px; border:0; border-block:1px solid #d6bf9955; border-radius:0; background:linear-gradient(115deg,#161514e8,#090c10e8); }
-.login-title { font:italic 400 clamp(2.5rem,5vw,4rem)/1 var(--font-editorial); }.login-button { border-radius:26px; }
+.login-title { font:400 clamp(2.17rem,4.35vw,3.48rem)/1 var(--font-editorial); }.login-button { border-radius:26px; }

@@ -15,7 +15,7 @@ const features = [
     {
         title: "Network checks",
         summary: "A project can have a local service port to check.",
-        detail: "The result sits alongside the repository checks. I can see when the files are in place but the service itself isn’t answering.",
+        detail: "The result sits alongside the repository checks. I can see when the files are in place but the service itself isn't answering.",
     },
     {
         title: "Background monitoring",

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import horizon from '../assets/black-hole-horizon.jpg';
+import { link, whenLinked } from './shader';
 import './black-hole.css';
 
 const VERTEX = `attribute vec2 position;
@@ -47,52 +48,47 @@ export default function BlackHole() {
     const [ready, setReady] = useState(false);
 
     useEffect(() => {
-        const canvas = ref.current;
-        const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
-        if (!gl) return undefined;
-        const program = gl.createProgram();
-        const shaders = [];
-        for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-            const shader = gl.createShader(type);
-            shaders.push(shader);
-            gl.shaderSource(shader, source);
-            gl.compileShader(shader);
-            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-                shaders.forEach(s => gl.deleteShader(s));
-                gl.deleteProgram(program);
-                return undefined;
-            }
-            gl.attachShader(program, shader);
+        // Each visit gets its own canvas. The context is released on the way
+        // out, and a released canvas can never be drawn to again.
+        const canvas = document.createElement('canvas');
+        ref.current.insertBefore(canvas, ref.current.lastChild);
+        let gl, program, buffer, texture, resolution, time, mobile, imageAspect, stopWaiting;
+        function setUp() {
+            gl.useProgram(program);
+            buffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]), gl.STATIC_DRAW);
+            const position = gl.getAttribLocation(program, 'position');
+            gl.enableVertexAttribArray(position);
+            gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+            texture = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.uniform1i(gl.getUniformLocation(program, 'scene'), 0);
+            resolution = gl.getUniformLocation(program, 'resolution');
+            time = gl.getUniformLocation(program, 'time');
+            mobile = gl.getUniformLocation(program, 'mobile');
+            imageAspect = gl.getUniformLocation(program, 'imageAspect');
+            image.src = horizon;
         }
-        gl.linkProgram(program);
-        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-            shaders.forEach(s => gl.deleteShader(s));
-            gl.deleteProgram(program);
-            return undefined;
+        // The still image stands in until the shader is ready. Nothing starts
+        // while the hero is off screen: opening a context takes long enough to
+        // stall the flight from a project back to the map.
+        function start() {
+            if (gl !== undefined) return;
+            gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
+            if (!gl) return;
+            program = link(gl, VERTEX, FRAGMENT);
+            stopWaiting = whenLinked(gl, program, linked => { if (linked) setUp(); });
         }
-        gl.useProgram(program);
-        const buffer = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]), gl.STATIC_DRAW);
-        const position = gl.getAttribLocation(program, 'position');
-        gl.enableVertexAttribArray(position);
-        gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-        const texture = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.uniform1i(gl.getUniformLocation(program, 'scene'), 0);
-        const resolution = gl.getUniformLocation(program, 'resolution');
-        const time = gl.getUniformLocation(program, 'time');
-        const mobile = gl.getUniformLocation(program, 'mobile');
-        const imageAspect = gl.getUniformLocation(program, 'imageAspect');
         const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const image = new Image();
-        let raf = 0, last = 0, elapsed = 0, visible = true, lost = false, loaded = false, disposed = false;
+        let raf = 0, last = 0, elapsed = 0, visible = false, lost = false, loaded = false, disposed = false;
         const draw = () => {
-            if (!loaded || lost || disposed) return;
+            if (!loaded || !visible || lost || disposed) return;
             gl.uniform2f(resolution, canvas.width, canvas.height);
             gl.uniform1f(imageAspect, image.naturalWidth / image.naturalHeight);
             gl.uniform1f(time, elapsed);
@@ -101,8 +97,7 @@ export default function BlackHole() {
         };
         const frame = now => {
             raf = requestAnimationFrame(frame);
-            if (now - last < 1000 / 40) return;
-            elapsed += Math.min((now - last) / 1000, 0.08);
+            elapsed += Math.max(0, Math.min((now - last) / 1000, 0.08));
             last = now;
             draw();
         };
@@ -117,7 +112,7 @@ export default function BlackHole() {
             const scale = Math.min(window.devicePixelRatio || 1, 1.5, 1920 / Math.max(1, canvas.clientWidth));
             canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
             canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
-            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl?.viewport(0, 0, canvas.width, canvas.height);
             draw();
         };
         image.onload = () => {
@@ -126,13 +121,17 @@ export default function BlackHole() {
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
             loaded = true;
             resize();
-            setReady(true);
+            if (visible) setReady(true);
             sync();
         };
-        image.src = horizon;
         const observer = new ResizeObserver(resize);
         observer.observe(canvas);
-        const intersection = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
+        const intersection = new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            if (visible) start();
+            if (visible && loaded) setReady(true);
+            sync();
+        }, {rootMargin:'-125px 0px 0px 0px'});
         intersection.observe(canvas);
         const onLost = e => { e.preventDefault(); lost = true; setReady(false); cancelAnimationFrame(raf); };
         canvas.addEventListener('webglcontextlost', onLost);
@@ -142,22 +141,20 @@ export default function BlackHole() {
         return () => {
             disposed = true;
             image.onload = null;
+            stopWaiting?.();
             cancelAnimationFrame(raf);
             observer.disconnect();
             intersection.disconnect();
             canvas.removeEventListener('webglcontextlost', onLost);
             motion.removeEventListener('change', sync);
             document.removeEventListener('visibilitychange', sync);
-            gl.deleteTexture(texture);
-            gl.deleteBuffer(buffer);
-            shaders.forEach(s => gl.deleteShader(s));
-            gl.deleteProgram(program);
+            gl?.getExtension('WEBGL_lose_context')?.loseContext();
+            canvas.remove();
         };
     }, []);
 
-    return <div className={`black-hole ${ready ? 'is-ready' : ''}`} aria-hidden="true">
+    return <div ref={ref} className={`black-hole ${ready ? 'is-ready' : ''}`} aria-hidden="true">
         <img className="black-hole-fallback" src={horizon} alt="" fetchpriority="high" />
-        <canvas ref={ref} />
         <div className="black-hole-shade" />
     </div>;
 }

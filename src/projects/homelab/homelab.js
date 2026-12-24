@@ -16,12 +16,12 @@ const features = [
     },
     {
         title: "Prometheus",
-        summary: "I’m wiring up Prometheus to track CPU, memory and free disk space.",
+        summary: "I'm wiring up Prometheus to track CPU, memory and free disk space.",
         detail: "The next step is a Grafana dashboard and a phone alert when a service goes down.",
     },
     {
         title: "Home Assistant",
-        summary: "Home Assistant is the part I’m working on for the house.",
+        summary: "Home Assistant is the part I'm working on for the house.",
         detail: "I want the lights, blinds and heating to keep working if the internet drops. Local voice control is on my list too.",
     },
 ];

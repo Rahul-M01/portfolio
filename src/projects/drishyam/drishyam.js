@@ -5,7 +5,7 @@ const features = [
     {
         title: "Uploads & playback",
         summary: "I can upload a file and watch it from the same page.",
-        detail: "The library shows a thumbnail, duration and file details for each video. Playback uses the browser’s own video player.",
+        detail: "The library shows a thumbnail, duration and file details for each video. Playback uses the browser's own video player.",
     },
     {
         title: "Save from a link",
@@ -27,7 +27,7 @@ const features = [
 export default function Project() {
     return <ProjectDetail
         path="/drishyam"
-        sectionTitle="Inside the library"
+        sectionTitle="How it works"
         description="I built Drishyam so I could save a video and find it again later. I paste a link or upload a file, and my server takes care of the conversion."
         features={features}
     />;

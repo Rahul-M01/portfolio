@@ -4,6 +4,9 @@ export const PlanetJourney = createContext(null);
 
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = t => t*t*(3-2*t);
+// Browsers skip drawing anything fully transparent, then stall to prepare it
+// when it fades in. A trace of opacity gets that done before takeoff.
+const TRACE = .01;
 
 // Turn the light along the globe, including when its sunlit side changes
 // from right to left. A linear blend alone can black out the entire surface.
@@ -16,8 +19,7 @@ function lightAt(from, to, t) {
     return [side*Math.cos(angle),side*Math.sin(angle),z];
 }
 
-// Keep the outgoing headings and captions long enough to dissolve them.
-// The copies are purely visual and never enter keyboard navigation.
+// Copy the old page's text so it can fade out. Hidden from the keyboard.
 function copyLayer(node) {
     const layer = node.cloneNode(true);
     layer.inert = true;
@@ -37,6 +39,159 @@ export function captureText(node) {
     return text;
 }
 
+// Run one flight at a time and hand the live globe back to its page at the
+// end. Any input skips it.
+function begin(surface, { overlay, to, length, clock, animations, progress, render }) {
+    const {canvas} = surface;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const interrupts = ['touchstart','resize'];
+    let last = performance.now(), frame, lastWheel = last;
+    // Hold the first frame until drawing keeps up, so that a stall while the
+    // new page appears can't swallow the flight. Never wait beyond half a second.
+    const moving = [...overlay.getAnimations({subtree:true}),...animations].filter(Boolean);
+    const deadline = last+500;
+    let steady = 0, held = true;
+    for (const animation of moving) animation.pause();
+    // A wheel or trackpad keeps coasting after the click that started the
+    // flight. Ignore that, and only stop for a new scroll.
+    function onWheel(event) {
+        const pushed = !held && event.timeStamp-lastWheel > 180;
+        lastWheel = event.timeStamp;
+        if (pushed) return finish();
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    function onKey(event) {
+        if (!event.repeat) finish();
+    }
+    function finish() {
+        if (surface.flight?.finish !== finish) return;
+        cancelAnimationFrame(frame);
+        for (const event of interrupts) window.removeEventListener(event,finish);
+        window.removeEventListener('wheel',onWheel,{capture:true});
+        window.removeEventListener('keydown',onKey);
+        motion.removeEventListener('change',finish);
+        for (const animation of animations) animation?.cancel();
+        to.node.style.visibility = '';
+        to.node.append(canvas);
+        for (const animation of overlay.getAnimations({subtree:true})) animation.cancel();
+        overlay.remove();
+        surface.flight = null;
+        surface.resume?.();
+    }
+    function step(now) {
+        const elapsed = clock.playState === 'finished' ? 1 : Math.min(1,clock.currentTime/length);
+        surface.flight.progress = progress(elapsed);
+        surface.time += Math.max(0,Math.min(.05,(now-last)/1000));
+        if (held) {
+            steady = now > last && now-last < 40 ? steady+1 : 0;
+            if (steady > 1 || now > deadline) {
+                held = false;
+                lastWheel = now;
+                for (const animation of moving) animation.play();
+            }
+        }
+        last = now;
+        render(surface.flight.progress);
+        if (elapsed < 1) frame = requestAnimationFrame(step);
+        else finish();
+    }
+    to.node.style.visibility = 'hidden';
+    surface.flight = {finish,progress:progress(0),to};
+    for (const event of interrupts) window.addEventListener(event,finish,{passive:true});
+    window.addEventListener('wheel',onWheel,{passive:false,capture:true});
+    window.addEventListener('keydown',onKey);
+    motion.addEventListener('change',finish);
+    step(performance.now());
+    return true;
+}
+
+function makeOverlay(casePage) {
+    const overlay = document.createElement('div');
+    overlay.className = casePage ? 'planet-flight case-page' : 'planet-flight';
+    overlay.setAttribute('aria-hidden','true');
+    return overlay;
+}
+
+// Copy of the glow around the planet, so it moves with it.
+function carryHaze(portrait) {
+    const haze = portrait.background.cloneNode();
+    haze.getContext('2d').drawImage(portrait.background,0,0);
+    haze.className = portrait.point.body.id ? 'flight-haze' : 'flight-haze solar-sun';
+    haze.style.width = portrait.rect.width+'px';
+    haze.style.height = portrait.rect.height+'px';
+    return haze;
+}
+
+// Fly from one project's planet to another's. `heading` is 1 for the next
+// project and -1 for the previous one.
+export function flyBetween(surface, from, to, heading) {
+    const {canvas,renderer} = surface;
+    const {rect,point} = to;
+    const overlay = makeOverlay(true);
+    const length = 1080;
+    const timing = {duration:length,fill:'both'};
+    const span = window.innerWidth;
+    const place = (box,x,y,scale) => 'translate3d('+(box.left+x)+'px,'+(box.top+y)+'px,0) scale('+scale+')';
+    const frames = Array.from({length:41}, (_,i) => i/40);
+
+    if (from.text) {
+        overlay.append(from.text);
+        from.text.querySelector('.case-spread')?.style.setProperty('visibility','visible');
+        from.text.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:-heading*46+'px 0'}],
+            {duration:length*.25,fill:'both',easing:'ease-out'});
+    }
+    if (from.still) {
+        const past = from.still;
+        past.className = 'flight-past';
+        past.style.width = from.rect.width+'px';
+        past.style.height = from.rect.height+'px';
+        past.animate(frames.map(t => {
+            const e = t*t*(2.2-1.2*t);
+            return {transform:place(from.rect,-heading*span*.78*e,-46*Math.sin(t*Math.PI*.5),1-.72*smooth(t)),opacity:1-smooth(Math.max(0,(t-.35)/.5))};
+        }),{...timing,duration:length*.72});
+        overlay.append(past);
+    }
+    const disc = document.createElement('div');
+    disc.className = point.body.id ? 'flight-disc' : 'flight-disc solar-sun';
+    disc.style.width = rect.width+'px';
+    disc.style.height = rect.height+'px';
+    disc.append(canvas);
+    const haze = carryHaze(to);
+    haze.classList.add('flight-past');
+    const approach = frames.map(t => {
+        const e = 1-Math.pow(1-t,3.1);
+        const drift = 1-e;
+        return {t,transform:place(rect,heading*span*.62*drift,64*Math.sin(drift*2.4),.13+.87*Math.pow(e,1.55))};
+    });
+    const clock = disc.animate(approach.map(({t,transform}) => ({transform,opacity:smooth(Math.min(1,t*4.5))})),timing);
+    haze.animate(approach.map(({t,transform}) => ({transform,opacity:smooth(t)})),timing);
+    overlay.append(haze,disc);
+    document.body.append(overlay);
+
+    const arrival = to.node.closest('main').animate([
+        { opacity:TRACE, translate:heading*34+'px 0', offset:0 },
+        { opacity:TRACE, translate:heading*34+'px 0', offset:.24, easing:'cubic-bezier(.25,.6,.3,1)' },
+        { opacity:1, translate:'0 0', offset:1 },
+    ],{duration:length,fill:'backwards'});
+    const stars = document.querySelector('.cosmos')?.animate([
+        { transform:'scale(1)' },
+        { transform:'scale(1.1) translateX('+(-heading*2.4)+'%)', offset:.42 },
+        { transform:'scale(1)' },
+    ],{duration:length*1.15,easing:'ease-in-out'});
+
+    const [sideX,sideY,front] = point.light;
+    return begin(surface,{
+        overlay,to,length,clock,animations:[arrival,stars],
+        progress:() => 1,
+        render() {
+            const turn = heading*1.5*(1-smooth(Math.min(1,(clock.currentTime || 0)/length)));
+            const cos = Math.cos(turn), sin = Math.sin(turn);
+            renderer.draw([{...point,light:[sideX*cos-front*sin,sideY,sideX*sin+front*cos]}],rect.width,rect.height,surface.time);
+        },
+    });
+}
+
 export function flyToPlanet(surface, from, to) {
     const opening = to.mode === 'portrait';
     const map = opening ? from : to;
@@ -51,10 +206,7 @@ export function flyToPlanet(surface, from, to) {
     const endY = offscreen ? window.innerHeight/2 : portrait.rect.top + portrait.point.y;
     const closeRadius = portrait.point.radius;
     const {canvas,renderer} = surface;
-    const overlay = document.createElement('div');
-    overlay.className = 'planet-flight';
-    overlay.setAttribute('aria-hidden','true');
-    if (!opening) overlay.classList.add('case-page');
+    const overlay = makeOverlay(!opening);
     const sky = map.backdrop;
     sky.style.width = map.rect.width+'px';
     sky.style.height = map.rect.height+'px';
@@ -68,11 +220,7 @@ export function flyToPlanet(surface, from, to) {
     disc.className = planet.body.id ? 'flight-disc' : 'flight-disc solar-sun';
     // Carry the portrait's real atmosphere with the globe, including the
     // Sun's broad falloff. At arrival the two layers line up pixel for pixel.
-    const haze = portrait.background.cloneNode();
-    haze.getContext('2d').drawImage(portrait.background,0,0);
-    haze.className = planet.body.id ? 'flight-haze' : 'flight-haze solar-sun';
-    haze.style.width = portrait.rect.width+'px';
-    haze.style.height = portrait.rect.height+'px';
+    const haze = carryHaze(portrait);
     // The destination already has a full-size drawing buffer. Resizing it
     // again here can block the first frame while the GPU finishes drawing.
     const {width,height} = portrait.rect;
@@ -106,17 +254,16 @@ export function flyToPlanet(surface, from, to) {
     const camera = disc.animate(path.map(p => ({transform:p.close})),timing);
     haze.animate(path.map(p => ({transform:p.close,opacity:smooth(p.progress)})),timing);
     sky.animate(path.map(p => ({
-        transform:p.wide,opacity:1-smooth(Math.min(1,p.progress*1.65)),
+        transform:p.wide,opacity:Math.max(TRACE,1-smooth(Math.min(1,p.progress*1.65))),
     })),timing);
     captions.animate(path.map(p => ({
-        transform:p.wide,opacity:1-smooth(Math.min(1,p.progress*5)),
+        transform:p.wide,opacity:Math.max(TRACE,1-smooth(Math.min(1,p.progress*5))),
     })),timing);
     from.text?.animate([{opacity:1},{opacity:0}],{duration:length*.29,fill:'both',easing:'ease-in-out'});
-    let last = performance.now(), frame;
     const main = to.node.closest('main');
     const arrival = main.animate([
-        { opacity:0, offset:0 },
-        { opacity:0, offset:opening ? .28 : .14 },
+        { opacity:TRACE, offset:0 },
+        { opacity:TRACE, offset:opening ? .28 : .14 },
         { opacity:1, offset:1 },
     ], {duration:length, easing:'ease-in-out',fill:'backwards'});
     const stars = document.querySelector('.cosmos');
@@ -125,38 +272,13 @@ export function flyToPlanet(surface, from, to) {
         { transform:'scale(1.09)',offset:.54 },
         { transform:'scale(1)' },
     ], {duration:length,easing:'ease-in-out'});
-    to.node.style.visibility = 'hidden';
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    function finish() {
-        if (surface.flight?.finish !== finish) return;
-        cancelAnimationFrame(frame);
-        for (const event of ['wheel','touchstart','resize','keydown']) window.removeEventListener(event,finish);
-        motion.removeEventListener('change',finish);
-        arrival.cancel();
-        starMotion?.cancel();
-        to.node.style.visibility = '';
-        to.node.append(canvas);
-        for (const animation of overlay.getAnimations({subtree:true})) animation.cancel();
-        overlay.remove();
-        surface.flight = null;
-        surface.resume?.();
-    }
-    function render(now) {
-        const elapsed = camera.playState === 'finished' ? 1 : Math.min(1,camera.currentTime/length);
-        const progress = at(elapsed);
-        surface.flight.progress = progress;
-        surface.time += Math.max(0,Math.min(.05,(now-last)/1000));
-        last = now;
-        renderer.draw([{
-            body:planet.body, radius:closeRadius, x:portrait.point.x, y:portrait.point.y,
-            light:lightAt(planet.light,portrait.point.light,progress),
-        }],width,height,surface.time);
-        if (elapsed < 1) frame = requestAnimationFrame(render);
-        else finish();
-    }
-    surface.flight = {finish,progress:initial,to};
-    for (const event of ['wheel','touchstart','resize','keydown']) window.addEventListener(event,finish,{passive:true});
-    motion.addEventListener('change',finish);
-    render(performance.now());
-    return true;
+    return begin(surface,{
+        overlay,to,length,clock:camera,animations:[arrival,starMotion],progress:at,
+        render(progress) {
+            renderer.draw([{
+                body:planet.body, radius:closeRadius, x:portrait.point.x, y:portrait.point.y,
+                light:lightAt(planet.light,portrait.point.light,progress),
+            }],width,height,surface.time);
+        },
+    });
 }

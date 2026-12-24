@@ -47,7 +47,7 @@ const Login = () => {
   return (
     <UtilityLayout><div className="login-card">
       <div className="login-card-content">
-        <p className="eyebrow">Drishyam</p><h1 className="login-title">Welcome back.</h1><p className="login-intro">Sign in to your private video library.</p>
+        <p className="eyebrow">Drishyam</p><h1 className="login-title">Sign in</h1><p className="login-intro">This is a private video library.</p>
         <form className="login-form" onSubmit={handleLogin}>
           <label htmlFor="username">Username</label>
           <input

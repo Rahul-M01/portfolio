@@ -1,5 +1,6 @@
 import React, { useContext, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import Stardust from './Stardust';
 import BlackHole from '../common/BlackHole';
 import { PlanetJourney } from '../common/planetFlight';
 import SolarScene from '../common/SolarScene';
@@ -50,7 +51,7 @@ function ProjectMap() {
 
     return <section className="project-system" id="work" aria-labelledby="work-title">
         <div className="system-head shell">
-            <div><h2 id="work-title">Selected <em>work.</em></h2>
+            <div><h2 id="work-title">Projects</h2>
                 {!list && <p>Choose a planet or the Sun to preview a project.</p>}
             </div>
             <div className="map-controls">
@@ -68,6 +69,7 @@ function ProjectMap() {
                 <strong>{item.title}</strong><span>{item.tag}</span><small>{item.year}</small>
                 <i aria-hidden="true">{item.external ? '↗' : '→'}</i>
             </Destination>)}</div> : <>
+            <Stardust />
             <SolarScene selected={selected} paused={paused} hovering={pointing}>
                 {allProjects.map((item,i) => <button className="world" key={item.href}
                     ref={node => { controls.current[i] = node; }}
@@ -97,9 +99,9 @@ export default function ProjectAtlas() {
             <BlackHole />
             <div className="atlas-identity shell">
                 <p className="atlas-kicker">Software developer <span aria-hidden="true">/</span> Cardiff</p>
-                <h1>Rahul<br /><em>Mahajan</em><span>.</span></h1>
+                <h1>Rahul<br /> Mahajan</h1>
                 <p className="atlas-description">I build web apps and write the tools to test them.</p>
-                <Link className="explore-action" to="/#work">Explore my work <span aria-hidden="true">↓</span></Link>
+                <Link className="explore-action" to="/#work">See my work <span aria-hidden="true">↓</span></Link>
             </div>
         </section>
         <ProjectMap />

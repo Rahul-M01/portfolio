@@ -1,3 +1,5 @@
+import { link, whenLinked } from './shader';
+
 // Each quad covers one sphere and its atmosphere. Project the surface normal
 // back onto the equirectangular map so the markings turn with the globe.
 const vertex = `
@@ -154,7 +156,6 @@ void main() {
 }`;
 
 function makeBelt(gl, program) {
-    if (!program) return null;
     const count = 2300;
     const rocks = new Float32Array(count*4);
     for (let i=0; i<count; i++) {
@@ -188,34 +189,19 @@ function makeBelt(gl, program) {
         },
         dispose() {
             gl.deleteBuffer(buffer);
-            gl.deleteProgram(program);
         },
     };
-}
-
-function compile(gl, vertex, fragment) {
-    const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-        const shader = gl.createShader(type);
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        gl.attachShader(program, shader);
-        gl.deleteShader(shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        gl.deleteProgram(program);
-        return null;
-    }
-    return program;
 }
 
 export function createRenderer(canvas, invalidate) {
     const gl = canvas.getContext('webgl', { alpha:true, premultipliedAlpha:true, antialias:false });
     if (!gl) return null;
-    const program = compile(gl,vertex,fragment);
-    if (!program) return null;
-    let belt;
+    const program = link(gl,vertex,fragment);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        gl.deleteProgram(program);
+        return null;
+    }
+    let belt, beltProgram, stopWaiting;
     gl.useProgram(program);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -231,9 +217,6 @@ export function createRenderer(canvas, invalidate) {
     const textures = new Map();
     // Keep the small maps resident between routes. A single close-up can
     // replace them in place without briefly exposing an unloaded texture.
-    const scratch = document.createElement('canvas');
-    scratch.width = 512;
-    scratch.height = 256;
     function load(name, color, detailed) {
         const entry = textures.get(name);
         if (entry?.detailed === detailed) return;
@@ -247,22 +230,35 @@ export function createRenderer(canvas, invalidate) {
         image.onload = () => {
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
-            if (!detailed) {
-                scratch.getContext('2d').drawImage(image, 0, 0, scratch.width, scratch.height);
-            }
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, detailed ? image : scratch);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
             image.onload = null;
             textures.get(name).image = null;
             gl.generateMipmap(gl.TEXTURE_2D);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             invalidate();
         };
-        image.src = process.env.PUBLIC_URL + '/planets/' + name + '.jpg';
+        image.src = process.env.PUBLIC_URL + '/planets/' + (detailed ? '' : 'small/') + name + '.webp';
         textures.set(name, { texture, image, detailed });
+    }
+    function prepareBelt() {
+        if (beltProgram) return;
+        beltProgram = link(gl,beltVertex,beltFragment);
+        stopWaiting = whenLinked(gl,beltProgram,linked => {
+            if (!linked) return;
+            belt = makeBelt(gl,beltProgram);
+            invalidate();
+        });
+    }
+    // Fetch what the map needs while a project page is open, so the flight
+    // back never waits for it.
+    function warm(group) {
+        prepareBelt();
+        for (const body of group) if (!textures.has(body.map)) load(body.map, body.air, false);
+        for (const name of ['earth_clouds','earth_nightmap']) if (!textures.has(name)) load(name, [0,0,0], false);
     }
     function prepare(group, selected) {
         const focus = group.length === 1 ? group[0] : group.find(body => body.title === selected);
-        if (group.length > 1 && belt === undefined) belt = makeBelt(gl,compile(gl,beltVertex,beltFragment));
+        if (group.length > 1) prepareBelt();
         const names = new Set(group.map(body => body.map));
         if (group.some(body => body.id === 3)) {
             names.add('earth_clouds');
@@ -291,6 +287,7 @@ export function createRenderer(canvas, invalidate) {
 
     return {
         prepare,
+        warm,
         draw(points, width, height, time, system, orbitTime) {
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clear(gl.COLOR_BUFFER_BIT);
@@ -319,7 +316,9 @@ export function createRenderer(canvas, invalidate) {
             }
         },
         dispose() {
+            stopWaiting?.();
             belt?.dispose();
+            gl.deleteProgram(beltProgram || null);
             for (const { texture, image } of textures.values()) {
                 if (image) image.onload = null;
                 gl.deleteTexture(texture);

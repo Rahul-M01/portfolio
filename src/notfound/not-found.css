@@ -1,0 +1,12 @@
+.lost-message { padding-top:clamp(130px,21svh,230px); text-align:center; }
+.lost-code { margin:0 0 18px; color:var(--gold); font-size:1.08rem; letter-spacing:.3em; text-indent:.3em; }
+.lost h1 { margin:0; font:400 clamp(2.96rem,7.83vw,8.18rem)/.97 var(--font-editorial); letter-spacing:-.065em; }
+.lost-message > p:not(.lost-code) { margin:28px auto 30px; max-width:44ch; font-size:clamp(1.05rem,1.35vw,1.3rem); line-height:1.6; color:#d3d4de; text-wrap:balance; }
+.lost-actions { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:14px 28px; }
+.lost-actions .button { border-radius:25px; }
+@media (prefers-reduced-motion:no-preference) {
+    .lost-message > * { animation:lost-drift 9s ease-in-out infinite alternate; }
+    .lost h1 { animation-duration:12s; animation-direction:alternate-reverse; }
+    .lost-actions { animation:none; }
+    @keyframes lost-drift { from { translate:0 -5px; } to { translate:0 6px; } }
+}

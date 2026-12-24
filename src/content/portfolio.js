@@ -1,7 +1,3 @@
-/* ---------------------------------------------------------
-   Single source of truth for portfolio content.
-   All pages import their copy from here.
-   --------------------------------------------------------- */
 import discordLogo from '../assets/discord.png';
 import homelabLogo from '../assets/homelab.png';
 import videoLogo from '../assets/video.png';
@@ -90,7 +86,7 @@ export const desktopApps = [
     {
         title: 'Drishti',
         tag: 'Project monitor',
-        desc: "A desktop window onto the health of my local repositories.",
+        desc: "Checks my local repositories for uncommitted changes and missing dependencies.",
         href: '/drishti',
         img: drishtiLogo,
         mono: 'दृ',
@@ -124,16 +120,16 @@ export const elsewhere = [
         ],
     },
     {
-        title: 'Predicting Microsoft’s share price direction',
+        title: 'Predicting Microsoft\'s share price direction',
         paragraphs: [
             "For a group project at Cardiff, we tried to predict whether Microsoft shares would close higher 90 trading days later. We gave three models the same history, trained on the first 2,500 trading days, then moved the test forward 63 days at a time. That let us see how each model handled the next quarter.",
-            "Microsoft ended up higher in about 62% of our examples, so a model could look fairly good just by saying “up”. We checked the two directions separately. The random forest did best on rises, with an F1 score of 0.79. The convolutional network was better at picking up falls. Our most complicated model combined three methods and still missed a lot of the downturns.",
+            "Microsoft ended up higher in about 62% of our examples, so a model could look fairly good just by saying \"up\". We checked the two directions separately. The random forest did best on rises, with an F1 score of 0.79. The convolutional network was better at picking up falls. Our most complicated model combined three methods and still missed a lot of the downturns.",
         ],
     },
     {
         title: 'Landing a booster in the browser',
         paragraphs: [
-            "I built a flight simulator where you can launch from five UK sites and watch a reusable booster try to get back to the pad. Try the same site in calm weather and then in a storm. The bit I’d look at is the last few seconds before touchdown.",
+            "I built a flight simulator where you can launch from five UK sites and watch a reusable booster try to get back to the pad. Try the same site in calm weather and then in a storm. The bit I'd look at is the last few seconds before touchdown.",
             "The browser works out the flight 240 times a second. You can drag along the flight chart to replay the landing, watch the throttle and fuel change, and check how fast the booster was moving when it touched down.",
         ],
         link: { label: 'Run the simulation', href: 'https://rahul-m01.github.io/simulation/' },

@@ -15,7 +15,7 @@ const features = [
     {
         title: "Polls and reminders",
         summary: "Start a vote in chat or ask Bhima to send you a reminder by DM.",
-        detail: "There’s also a translation command for messages in another language.",
+        detail: "There's also a translation command for messages in another language.",
     },
     {
         title: "Blackjack",
@@ -32,7 +32,7 @@ const features = [
 export default function Project() {
     return <ProjectDetail
         path="/bot"
-        sectionTitle="Inside Bhima"
+        sectionTitle="What Bhima does"
         description="I built Bhima so moderators could manage a Discord server from chat. Members can use the same bot to queue songs in a voice channel, run a poll, set a reminder or start a game."
         features={features}
     />;

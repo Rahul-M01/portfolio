@@ -5,7 +5,7 @@ const features = [
     {
         title: "Tasks",
         summary: "Tasks have a due date and one of three priorities.",
-        detail: "I can filter out completed or snoozed tasks, find overdue work or search for something I’ve already finished.",
+        detail: "I can filter out completed or snoozed tasks, find overdue work or search for something I've already finished.",
     },
     {
         title: "Notes",

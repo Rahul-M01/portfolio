@@ -13,6 +13,8 @@ import Drishti from './projects/drishti/drishti';
 import Login from './login/login';
 import Library from './projects/drishyam/drishyam_site/drishyam_home';
 import Header from './header/header';
+import NotFound from './notfound/NotFound';
+import Gallery from './projects/Gallery';
 import { allProjects } from './content/portfolio';
 
 jest.mock('./common/Chrome', () => () => null);
@@ -24,13 +26,13 @@ afterEach(cleanup);
 
 test('homepage retains every project destination and navigable section', () => {
     show(<Home />);
-    expect(screen.getByRole('heading', {level:1})).toHaveTextContent('RahulMahajan.');
+    expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Rahul Mahajan');
     for (const project of allProjects) {
         expect(screen.getByRole('button', {name:'Preview ' + project.title})).toBeVisible();
     }
     fireEvent.click(screen.getByRole('button', {name:'Preview Drishyam'}));
     expect(screen.getByRole('heading', {level:3,name:'Drishyam'})).toBeVisible();
-    expect(screen.getByRole('heading', {level:1})).toHaveTextContent('RahulMahajan.');
+    expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Rahul Mahajan');
     expect(screen.getByRole('link', {name:/Open project/})).toHaveAttribute('href','/drishyam');
     fireEvent.keyDown(screen.getByRole('button', {name:'Preview Drishyam'}), {key:'ArrowRight'});
     expect(screen.getByRole('heading',{level:3,name:'Lekhak'})).toBeVisible();
@@ -56,7 +58,8 @@ test.each([[Vaultrobe,'Vaultrobe','/vaultrobe'],[Bot,'Bhima','/bot'],[Homelab,'A
     expect(document.querySelectorAll('.detail-feature').length).toBeGreaterThanOrEqual(3);
     expect(screen.getByRole('navigation',{name:'Project navigation'})).toBeInTheDocument();
     for (const a of document.querySelectorAll('a')) expect(a.getAttribute('href')).toBeTruthy();
-    if (path === '/drishyam') expect(screen.getByRole('link',{name:/Open Drishyam/})).toHaveAttribute('href','/drishyam_home');
+    // There is no video backend in this build, so nothing may lead to its login.
+    for (const a of document.querySelectorAll('a')) expect(a.getAttribute('href')).not.toMatch(/drishyam_home|login/);
 });
 
 test('mobile menu closes on Escape and navigation', () => {
@@ -78,7 +81,22 @@ test('sign-in preserves the unavailable-backend guard', () => {
 
 test('library has a usable empty state and disables unavailable downloads', () => {
     show(<Library />, '/drishyam_home');
-    expect(screen.getByRole('heading',{level:1,name:'Your video library.'})).toBeInTheDocument();
+    expect(screen.getByRole('heading',{level:1,name:'Video library'})).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Download'})).toBeDisabled();
     expect(screen.getByText('No videos to show yet.')).toBeInTheDocument();
+});
+
+test('an unknown address explains itself and leads back', () => {
+    show(<NotFound />, '/nowhere');
+    expect(screen.getByRole('heading',{level:1})).toHaveTextContent('Page not found');
+    expect(document.title).toMatch(/Page not found/);
+    expect(screen.getByRole('link',{name:'Go to the home page'})).toHaveAttribute('href','/');
+});
+
+test('screenshots appear only for projects that have them', () => {
+    const { container } = show(<Gallery path="/kubera" />);
+    expect(container).toBeEmptyDOMElement();
+    cleanup();
+    show(<Gallery shots={[{src:'budget.webp',alt:'Monthly budget',caption:'August'}]} />);
+    expect(screen.getByRole('img',{name:'Monthly budget'})).toBeInTheDocument();
 });

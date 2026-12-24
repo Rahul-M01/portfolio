@@ -15,7 +15,7 @@ const features = [
     {
         title: "Budgets",
         summary: "I can set a monthly limit for groceries, transport or another category.",
-        detail: "Regular bills and subscriptions show up alongside other spending. A category’s balance can carry over into the next month.",
+        detail: "Regular bills and subscriptions show up alongside other spending. A category's balance can carry over into the next month.",
     },
     {
         title: "Local storage",

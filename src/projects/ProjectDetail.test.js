@@ -42,7 +42,7 @@ test('expand and collapse all keep disclosure states consistent', () => {
 test('in-progress homelab status remains visible without opening details', () => {
     show(Homelab);
     const card=screen.getByRole('heading',{name:'Prometheus',level:3}).closest('article');
-    expect(within(card).getByText(/I’m wiring up Prometheus/)).toBeVisible();
+    expect(within(card).getByText(/I'm wiring up Prometheus/)).toBeVisible();
     expect(within(card).getByRole('button')).toHaveAttribute('aria-expanded','false');
 });
 

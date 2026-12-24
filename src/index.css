@@ -3,7 +3,6 @@
  --font-display: var(--font-body);
  --font-editorial: Georgia, Cambria, 'Times New Roman', serif;
  --font-mono: var(--font-body);
- --font-space: 'Michroma', sans-serif;
  --bg: #05080e; --text: #f1eee8; --muted: #a2a9b5; --gold: #ddba88;
  --border: rgba(182,192,211,.16); --radius: 14px;
  --fg: var(--text); --fg-muted: var(--muted); --fg-faint: #9198a4;

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import "./drishyam_home.css";
 import "../../../login/login.css";
 import UtilityLayout from "../../../common/UtilityLayout";
@@ -13,6 +14,7 @@ const DrishyamHome = () => {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!API) {
@@ -28,6 +30,10 @@ const DrishyamHome = () => {
           credentials: "include",
           signal: controller.signal,
         });
+        if (response.status === 401 || response.status === 403) {
+          navigate("/login", { replace: true });
+          return;
+        }
         if (!response.ok) throw new Error("Failed to fetch videos.");
         const data = await response.json();
         setVideos(Array.isArray(data) ? data : []);
@@ -39,7 +45,7 @@ const DrishyamHome = () => {
 
     fetchVideos();
     return () => controller.abort();
-  }, []);
+  }, [navigate]);
 
   const handleDownload = async () => {
     setNotice("");
@@ -73,7 +79,7 @@ const DrishyamHome = () => {
   };
 
   return (
-    <UtilityLayout><div className="download-form"><p className="eyebrow">Drishyam</p><h1>Your video library.</h1>
+    <UtilityLayout><div className="download-form"><p className="eyebrow">Drishyam</p><h1>Video library</h1>
       <h2>Add a video</h2>
       <div className="video-add">
         <label htmlFor="video-url" className="sr-only">Video URL</label>

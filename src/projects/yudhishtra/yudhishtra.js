@@ -32,7 +32,7 @@ const features = [
 export default function Project() {
     return <ProjectDetail
         path="/yudhishtra"
-        sectionTitle="From folder to review"
+        sectionTitle="What it does"
         description="I open a local Git repository in Yudhishtra when I want a second look before a push. The model runs on my machine through Ollama."
         features={features}
     />;

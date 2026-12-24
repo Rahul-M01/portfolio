@@ -1,5 +1,5 @@
 .blackjack-sample { margin-top:32px; padding:32px clamp(20px,4vw,52px); display:grid; grid-template-columns:1fr 1.2fr; gap:24px; align-items:center; border:1px solid #dbc4a32b; border-radius:16px; background:radial-gradient(ellipse at 78% 60%,#3b3048cc,transparent 58%),#11131cc9; }
-.blackjack-sample h2 { margin:0; font:italic 400 clamp(2rem,4vw,3rem)/1.1 Georgia,serif; color:#f4e9d8; }
+.blackjack-sample h2 { margin:0; font:400 clamp(2rem,4vw,3rem)/1.1 Georgia,serif; color:#f4e9d8; }
 .blackjack-sample p { color:#bbc1cd; line-height:1.6; font-size:.92rem; }
 .sample-controls,.sample-hand { display:flex; gap:8px; flex-wrap:wrap; }
 .sample-table { display:flex; align-items:center; justify-content:space-evenly; gap:20px; }

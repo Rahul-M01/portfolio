@@ -59,7 +59,7 @@ export default function LayoutWithTracker() {
         }
         // Both scenes measure against the viewport, after scroll restoration.
         const surface = journey.current;
-        const flying = changedPage && surface.arrive?.(surface.departure);
+        const flying = changedPage && surface.arrive?.(surface.departure, state?.heading);
         surface.departure = null;
         const nativeTransition = window.CSS?.supports?.('selector(:active-view-transition)') && document.documentElement.matches(':active-view-transition');
         if (changedPage && !flying && !nativeTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
